@@ -22,6 +22,7 @@ export type Database = {
           seen_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           name: string
           player_id?: string
@@ -53,6 +54,7 @@ export type Database = {
           host_token: string
           started: boolean
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
