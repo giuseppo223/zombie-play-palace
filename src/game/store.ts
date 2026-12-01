@@ -229,6 +229,10 @@ export const useGame = create<GameState>((set, get) => ({
           mag: Math.round(base.mag * 1.5),
           spread: base.spread * 0.7,
           pierce: true,
+          ...(() => {
+            const power = base.power ?? papPowerFor(s.weapon, base.rare);
+            return power ? { power, ability: base.ability ?? PAP_ABILITY[power] } : {};
+          })(),
         }
       : base;
     if (s.perks.length === 0) return up;

@@ -106,7 +106,7 @@ export function Player() {
     v.origin.y = 1.35;
 
     // normal shots stop at walls, closed gates and solid objects
-    const maxT = def.power ? 70 : rayBlockDistance(v.origin.x, v.origin.z, v.dir.x, v.dir.z, 70);
+    const maxT = def.rare ? 70 : rayBlockDistance(v.origin.x, v.origin.z, v.dir.x, v.dir.z, 70);
     const hits: { t: number; z: Zombie; head: boolean }[] = [];
     for (const z of world.zombies) {
       if (!z.active || z.dying > 0) continue;

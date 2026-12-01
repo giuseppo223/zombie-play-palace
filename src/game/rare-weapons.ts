@@ -31,3 +31,12 @@ export function rollBoxWeapon<T extends { rare?: boolean }>(weapons: readonly T[
   for (const c of candidates) { pick -= c.weight; if (pick < 0 && c.weight > 0) return c.index; }
   return candidates.slice().reverse().find(c => c.weight > 0)?.index ?? current;
 }
+const PAP_POWERS: readonly WeaponPower[] = ["chain", "blast", "drain", "repulse", "execute"];
+export const PAP_ABILITY: Record<WeaponPower, string> = {
+  chain: "Scarica Tesla", blast: "Colpi esplosivi", drain: "Sete di sangue", repulse: "Onda d'urto", execute: "Colpo di grazia",
+};
+/** Every other normal weapon gains an automatic power once Pack-a-Punched. */
+export function papPowerFor(index: number, rare?: boolean): WeaponPower | undefined {
+  if (rare || index % 2 !== 0) return undefined;
+  return PAP_POWERS[(index / 2) % PAP_POWERS.length];
+}
