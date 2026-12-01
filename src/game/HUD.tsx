@@ -8,6 +8,9 @@ import { gates, ZONE_NAMES } from "./zones";
 import { ubers, KILLS_PER_UBER, COST_PAP } from "./uber";
 import { MultiplayerLobby, TeamHUD } from "./Multiplayer";
 import { useNetwork } from "./network-state";
+import { Button } from "@/components/ui/button";
+import { Eye, UserRound } from "lucide-react";
+import { viewPrefs, type Perspective } from "./perspective";
 
 function BuyRow({
   label,
@@ -59,6 +62,7 @@ export function HUD() {
   }, [g.notice]);
 
   const [controlMode, setControlMode] = useState<ControlMode>(controlPrefs.mode);
+  const [perspective, setPerspective] = useState<Perspective>(viewPrefs.perspective);
   const [padConnected, setPadConnected] = useState(false);
   useGamepad(controlMode === "pad");
   useEffect(() => {
@@ -405,7 +409,24 @@ export function HUD() {
             distributori perk. Gli zombie possono lasciare boost: Insta-Kill, Punti Doppi, Nuke,
             Munizioni Max, Velocità.
           </p>
-          {!multiplayerRoom && <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          <fieldset className="mt-5 w-full max-w-sm">
+            <legend className="mb-2 w-full font-hud text-sm uppercase tracking-wide text-muted-foreground">Visuale</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(["first", "third"] as const).map((view) => (
+                <Button
+                  key={view}
+                  variant={perspective === view ? "default" : "outline"}
+                  aria-pressed={perspective === view}
+                  className="h-12 px-2 font-hud text-base"
+                  onClick={() => { viewPrefs.perspective = view; setPerspective(view); }}
+                >
+                  {view === "first" ? <Eye /> : <UserRound />}
+                  {view === "first" ? "Prima persona" : "Terza persona"}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          {!multiplayerRoom && <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={() => startGame("pad")}
               className="border border-accent/70 bg-accent/15 px-6 py-3 font-grunge text-lg uppercase tracking-[0.15em] text-foreground transition-colors hover:bg-accent/35"
@@ -460,10 +481,10 @@ export function HUD() {
             </div>
           </div>
           <button
-            onClick={() => { if (multiplayerRoom) { useNetwork.setState({ room: null }); g.toMenu(); } else startGame(); }}
+            onClick={() => { if (multiplayerRoom) useNetwork.setState({ room: null }); g.toMenu(); }}
             className="mt-8 border border-destructive/70 bg-destructive/15 px-8 py-3 font-grunge text-xl uppercase tracking-[0.2em] text-foreground transition-colors hover:bg-destructive/35"
           >
-            {multiplayerRoom ? "Torna al menu" : "Riprova"}
+            {multiplayerRoom ? "Torna al menu" : "Scegli e riprova"}
           </button>
           <div className="mt-3 font-hud text-xs uppercase tracking-[0.2em] text-muted-foreground">
             record {g.best.toLocaleString("it-IT")}

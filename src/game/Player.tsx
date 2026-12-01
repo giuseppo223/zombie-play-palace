@@ -19,6 +19,7 @@ import { useGame, type PickupKind, type PerkId } from "./store";
 import { useUi, STATION_POS, BOX_POS, PERK_POSITIONS, type Zone } from "./ui-store";
 import { isGuest, queueCommand } from "./network-state";
 import { planPowerHits } from "./rare-weapons";
+import { cameraRig, viewPrefs } from "./perspective";
 
 const SPEED = 6.4;
 const DROP_CHANCE = 0.045;
@@ -63,6 +64,7 @@ export function Player() {
   const torchTarget = useMemo(() => new THREE.Object3D(), []);
   const anim = useRef({ moveBlend: 0, lean: 0, recoil: 0, reloadT: 0 });
   const wasReloading = useRef(false);
+  const lastCameraMode = useRef("");
 
   const v = useMemo(
     () => ({
@@ -202,10 +204,16 @@ export function Player() {
     for (let i = 0; i < (def.pellets ?? 1); i++) fireRay(g, def);
   }
 
-  useFrame(({ camera }, rawDelta) => {
+  useFrame(({ camera, gl }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
     const g = useGame.getState();
     const playing = g.phase === "playing";
+    const perspective = playing ? viewPrefs.perspective : "third";
+    const rig = cameraRig(perspective);
+    gl.domElement.parentElement?.setAttribute("data-perspective", perspective);
+    if (body.current) body.current.visible = rig.showBody;
+    if (hipL.current) hipL.current.visible = rig.showBody;
+    if (hipR.current) hipR.current.visible = rig.showBody;
 
     world.yaw -= input.yawDelta * 0.0032;
     input.yawDelta = 0;
@@ -409,7 +417,7 @@ export function Player() {
         gun.current.rotation.x = -0.05 - rec * 0.28 + rl * 0.55;
         gun.current.rotation.z = rl * -0.35;
         gun.current.position.z = -0.1 + rec * 0.08 + rl * 0.1;
-        gun.current.position.y = 1.3 - rl * 0.15;
+        gun.current.position.y = (perspective === "first" ? 1.05 : 1.3) - rl * 0.15;
       }
       if (armR.current) armR.current.rotation.x = -1.35 - rec * 0.25 + rl * 0.6 + Math.sin(cycle) * 0.05 * a.moveBlend;
       if (armL.current) armL.current.rotation.x = -1.2 - rec * 0.2 + rl * 0.2;
@@ -421,15 +429,18 @@ export function Player() {
     }
     if (flash.current) flash.current.intensity = world.muzzle * 70;
 
-    // ---------- third-person camera ----------
+    // ---------- locally selected camera ----------
     const shake = world.shake * 0.12;
-    v.camPos.copy(world.playerPos).addScaledVector(v.fwd, -4.6).addScaledVector(v.right, 0.9);
-    v.camPos.y = 2.9;
+    v.camPos.copy(world.playerPos).addScaledVector(v.fwd, -rig.back).addScaledVector(v.right, rig.side);
+    v.camPos.y = rig.height;
     v.camPos.x += (Math.random() - 0.5) * shake;
     v.camPos.y += (Math.random() - 0.5) * shake;
-    camera.position.lerp(v.camPos, 1 - Math.exp(-14 * delta));
-    v.look.copy(world.playerPos).addScaledVector(v.fwd, 10).addScaledVector(v.right, 0.55);
-    v.look.y = 1.5;
+    const cameraMode = `${g.phase}:${perspective}`;
+    if (perspective === "first" || lastCameraMode.current !== cameraMode) camera.position.copy(v.camPos);
+    else camera.position.lerp(v.camPos, 1 - Math.exp(-14 * delta));
+    lastCameraMode.current = cameraMode;
+    v.look.copy(world.playerPos).addScaledVector(v.fwd, 10).addScaledVector(v.right, rig.lookSide);
+    v.look.y = rig.lookHeight;
     camera.lookAt(v.look);
   });
 
