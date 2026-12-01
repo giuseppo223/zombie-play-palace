@@ -2,7 +2,7 @@ import { RoundedGeometry, OrganicGeometry } from "./ModelGeometry";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { world, input, resolveCollisions, forward, controlPrefs, type Zombie } from "./world";
+import { world, input, resolveCollisions, forward, controlPrefs, rayBlockDistance, type Zombie } from "./world";
 
 /** touch devices playing without a pad get auto-aim while firing (no look stick) */
 let coarsePointer: boolean | null = null;
@@ -105,12 +105,14 @@ export function Player() {
     v.origin.copy(world.playerPos);
     v.origin.y = 1.35;
 
+    // normal shots stop at walls, closed gates and solid objects
+    const maxT = def.power ? 70 : rayBlockDistance(v.origin.x, v.origin.z, v.dir.x, v.dir.z, 70);
     const hits: { t: number; z: Zombie; head: boolean }[] = [];
     for (const z of world.zombies) {
       if (!z.active || z.dying > 0) continue;
       v.tmp.set(z.pos.x - v.origin.x, 0, z.pos.z - v.origin.z);
       const t = v.tmp.x * v.dir.x + v.tmp.z * v.dir.z;
-      if (t < 0 || t > 70) continue;
+      if (t < 0 || t > maxT) continue;
       const px = v.origin.x + v.dir.x * t;
       const pz = v.origin.z + v.dir.z * t;
       const lateral = Math.hypot(z.pos.x - px, z.pos.z - pz);
@@ -126,7 +128,7 @@ export function Player() {
     const targets = def.pierce ? hits : hits.slice(0, 1);
 
     const tracer = world.tracers.find((tr) => tr.life <= 0);
-    const endT = def.pierce ? 70 : hits[0] ? hits[0].t : 70;
+    const endT = def.pierce ? maxT : hits[0] ? hits[0].t : maxT;
     if (tracer) {
       tracer.life = 0.09;
       tracer.power = def.power;

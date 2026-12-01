@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { collideWalls, nearGate, nearWall, resetGates, MAP_SCALE, R_OUTER } from "./zones";
+import { collideWalls, nearGate, nearWall, resetGates, MAP_SCALE, R_OUTER, walls, gates, WALL_T, type Seg } from "./zones";
 import { resetUbers } from "./uber";
 import type { BossKind } from "./bosses";
 import type { PerkId } from "./store";
@@ -336,4 +336,61 @@ export function resetWorld() {
 
 export function forward(yaw: number, out: THREE.Vector3) {
   return out.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+}
+
+function raySeg(ox: number, oz: number, dx: number, dz: number, s: Seg, pad: number) {
+  // treat the wall as a thick line: intersect with its centre line, shortened by pad
+  const ex = s.bx - s.ax;
+  const ez = s.bz - s.az;
+  const den = dx * ez - dz * ex;
+  if (Math.abs(den) < 1e-9) return Infinity;
+  const t = ((s.ax - ox) * ez - (s.az - oz) * ex) / den;
+  const u = ((s.ax - ox) * dz - (s.az - oz) * dx) / den;
+  if (t < 0 || u < 0 || u > 1) return Infinity;
+  return Math.max(0, t - pad);
+}
+
+/** Distance along a flat ray until it hits a wall, closed gate or solid obstacle. */
+export function rayBlockDistance(ox: number, oz: number, dx: number, dz: number, maxT: number) {
+  let best = maxT;
+  for (const s of walls) best = Math.min(best, raySeg(ox, oz, dx, dz, s, WALL_T / 2));
+  for (const g of gates) if (!g.open) best = Math.min(best, raySeg(ox, oz, dx, dz, g.seg, WALL_T / 2));
+  const g = getGrid();
+  const ex = ox + dx * best;
+  const ez = oz + dz * best;
+  const x0 = Math.floor(Math.min(ox, ex) / CELL) - 1;
+  const x1 = Math.floor(Math.max(ox, ex) / CELL) + 1;
+  const z0 = Math.floor(Math.min(oz, ez) / CELL) - 1;
+  const z1 = Math.floor(Math.max(oz, ez) / CELL) + 1;
+  for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+    const cell = g.get(cellKey(gx, gz));
+    if (!cell) continue;
+    for (const o of cell) {
+      if (o.hx < 0.3 && o.hz < 0.3) continue; // thin lamp poles
+      const c = o.rot ? Math.cos(o.rot) : 1;
+      const sn = o.rot ? Math.sin(o.rot) : 0;
+      const wx = ox - o.x;
+      const wz = oz - o.z;
+      const lx = wx * c - wz * sn;
+      const lz = wx * sn + wz * c;
+      const ldx = dx * c - dz * sn;
+      const ldz = dx * sn + dz * c;
+      let tmin = 0;
+      let tmax = best;
+      let ok = true;
+      for (const [p, d, h] of [[lx, ldx, o.hx], [lz, ldz, o.hz]] as const) {
+        if (Math.abs(d) < 1e-9) {
+          if (p < -h || p > h) ok = false;
+        } else {
+          let ta = (-h - p) / d;
+          let tb = (h - p) / d;
+          if (ta > tb) [ta, tb] = [tb, ta];
+          tmin = Math.max(tmin, ta);
+          tmax = Math.min(tmax, tb);
+        }
+      }
+      if (ok && tmin <= tmax && tmin > 0) best = Math.min(best, tmin);
+    }
+  }
+  return best;
 }
