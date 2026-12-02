@@ -19,7 +19,7 @@ import { useGame, type PickupKind, type PerkId } from "./store";
 import { useUi, STATION_POS, BOX_POS, PERK_POSITIONS, type Zone } from "./ui-store";
 import { isGuest, queueCommand } from "./network-state";
 import { planPowerHits } from "./rare-weapons";
-import { cameraRig, viewPrefs } from "./perspective";
+import { cameraRig, viewPrefs, lookPrefs, stepPitch } from "./perspective";
 
 const SPEED = 6.4;
 const DROP_CHANCE = 0.045;
@@ -219,6 +219,8 @@ export function Player() {
 
     world.yaw -= input.yawDelta * 0.0032;
     input.yawDelta = 0;
+    world.pitch = stepPitch(world.pitch, input.pitchDelta, playing && controlPrefs.mode === "pad" ? input.aimY : 0, delta, playing && lookPrefs.vertical);
+    input.pitchDelta = 0;
     // gamepad: right stick still turns the view
     if (playing && controlPrefs.mode === "pad" && input.aimX !== 0) {
       const a = input.aimX;
@@ -444,6 +446,8 @@ export function Player() {
     v.look.copy(world.playerPos).addScaledVector(v.fwd, 10).addScaledVector(v.right, rig.lookSide);
     v.look.y = rig.lookHeight;
     camera.lookAt(v.look);
+    camera.rotateX(world.pitch);
+    gl.domElement.parentElement?.setAttribute("data-view-pitch", world.pitch.toFixed(3));
   });
 
   return (

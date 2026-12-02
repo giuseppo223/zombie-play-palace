@@ -110,7 +110,10 @@ export function GameCanvas() {
             e.pointerType === "mouse" &&
             controlPrefs.mode === "pc" &&
             document.pointerLockElement
-          ) input.yawDelta += e.movementX;
+          ) {
+            input.yawDelta += e.movementX;
+            input.pitchDelta += e.movementY;
+          }
         }}
       >
         <Canvas

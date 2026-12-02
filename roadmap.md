@@ -6,6 +6,8 @@
 
 ## Fatto
 
+- [x] Impostazioni nella home con scelta salvata per visuale su e giù, separata per comandi PC/touch/controller; test delle direzioni e prova della scelta e del movimento mouse in partita superati.
+
 - [x] Alcune armi Pack-a-Punch ricevono automaticamente fulmine a catena, esplosione, cura, respinta o esecuzione; poteri condivisi con i colpi degli ospiti online.
 
 - [x] Scelta iniziale tra prima e terza persona, indipendente dai comandi e disponibile anche nel menu online; ritorno alla scelta per riprovare. Entrambe le visuali e lo sparo verificati in partita, menu a 360px senza sovrapposizioni, 19 test passati; controller e telefono fisici non provati.

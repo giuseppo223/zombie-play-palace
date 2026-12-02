@@ -60,8 +60,10 @@ export const input = {
   firing: false,
   /** accumulated yaw delta from pointer / touch drag */
   yawDelta: 0,
+  pitchDelta: 0,
   /** continuous aim from the gamepad right stick, -1..1 (positive = turn right) */
   aimX: 0,
+  aimY: 0,
 };
 
 export type ControlMode = "touch" | "pad" | "pc";
@@ -71,6 +73,7 @@ export const controlPrefs: { mode: ControlMode } = { mode: "pc" };
 
 export const world = {
   yaw: 0,
+  pitch: 0,
   playerPos: new THREE.Vector3(0, 0, 0),
   playerVel: new THREE.Vector3(),
   playerBob: 0,
@@ -309,6 +312,9 @@ export function resetWorld() {
   resetGates();
   resetUbers();
   world.yaw = 0;
+  world.pitch = 0;
+  input.pitchDelta = 0;
+  input.aimY = 0;
   world.playerPos.set(0, 0, 0);
   world.playerVel.set(0, 0, 0);
   world.spawnTimer = 0;

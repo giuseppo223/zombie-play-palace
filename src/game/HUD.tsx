@@ -9,8 +9,10 @@ import { ubers, KILLS_PER_UBER, COST_PAP } from "./uber";
 import { MultiplayerLobby, TeamHUD } from "./Multiplayer";
 import { useNetwork } from "./network-state";
 import { Button } from "@/components/ui/button";
-import { Eye, UserRound } from "lucide-react";
-import { viewPrefs, type Perspective } from "./perspective";
+import { Eye, UserRound, Settings } from "lucide-react";
+import { viewPrefs, lookPrefs, type Perspective } from "./perspective";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 function BuyRow({
   label,
@@ -63,6 +65,13 @@ export function HUD() {
 
   const [controlMode, setControlMode] = useState<ControlMode>(controlPrefs.mode);
   const [perspective, setPerspective] = useState<Perspective>(viewPrefs.perspective);
+  const [verticalLook, setVerticalLook] = useState(lookPrefs.vertical);
+  useEffect(() => {
+    try {
+      lookPrefs.vertical = localStorage.getItem("zombie-vertical-look") === "true";
+      setVerticalLook(lookPrefs.vertical);
+    } catch { /* Storage can be unavailable in private browsers. */ }
+  }, []);
   const [padConnected, setPadConnected] = useState(false);
   useGamepad(controlMode === "pad");
   useEffect(() => {
@@ -427,6 +436,23 @@ export function HUD() {
               ))}
             </div>
           </fieldset>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="mt-4 font-hud"><Settings />Impostazioni</Button>
+            </DialogTrigger>
+            <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
+              <DialogTitle>Impostazioni</DialogTitle>
+              <DialogDescription>Visuale</DialogDescription>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <label htmlFor="vertical-look" className="font-hud text-base">Visuale su e giù</label>
+                <Switch id="vertical-look" checked={verticalLook} onCheckedChange={(enabled) => {
+                  lookPrefs.vertical = enabled;
+                  setVerticalLook(enabled);
+                  try { localStorage.setItem("zombie-vertical-look", String(enabled)); } catch { /* Keep the session setting. */ }
+                }} />
+              </div>
+            </DialogContent>
+          </Dialog>
           {!multiplayerRoom && <div className="mt-5 flex flex-col gap-3 sm:flex-row">
             <button
               onClick={() => startGame("pad")}

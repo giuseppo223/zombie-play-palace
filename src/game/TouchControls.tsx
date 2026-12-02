@@ -10,6 +10,7 @@ export function TouchControls() {
   const [moveKnob, setMoveKnob] = useState({ x: 0, y: 0, active: false });
   const lookId = useRef(-1);
   const lookLastX = useRef(0);
+  const lookLastY = useRef(0);
   const R = 64; // stick travel radius px
 
   const key = (code: string, down: boolean) =>
@@ -52,6 +53,7 @@ export function TouchControls() {
     if (e.clientX >= window.innerWidth / 2 && lookId.current < 0) {
       lookId.current = e.pointerId;
       lookLastX.current = e.clientX;
+      lookLastY.current = e.clientY;
       (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     }
   };
@@ -59,7 +61,9 @@ export function TouchControls() {
   const onLookMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerId !== lookId.current) return;
     input.yawDelta += (e.clientX - lookLastX.current) * 1.6;
+    input.pitchDelta += (e.clientY - lookLastY.current) * 1.6;
     lookLastX.current = e.clientX;
+    lookLastY.current = e.clientY;
   };
 
   const onLookUp = (e: React.PointerEvent<HTMLDivElement>) => {

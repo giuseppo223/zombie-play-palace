@@ -20,6 +20,7 @@ export function useGamepad(enabled: boolean) {
       input.moveX = dz(pad.axes[0] ?? 0);
       input.moveY = -dz(pad.axes[1] ?? 0);
       input.aimX = dz(pad.axes[2] ?? 0);
+      input.aimY = dz(pad.axes[3] ?? 0);
       const r2 = pad.buttons[7]?.pressed || pad.buttons[5]?.pressed;
       if (r2 && !prev[7]) input.firing = true;
       if (!r2 && prev[7]) input.firing = false;
@@ -35,7 +36,7 @@ export function useGamepad(enabled: boolean) {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
-      input.moveX = input.moveY = input.aimX = 0;
+      input.moveX = input.moveY = input.aimX = input.aimY = 0;
       input.firing = false;
     };
   }, [enabled]);
