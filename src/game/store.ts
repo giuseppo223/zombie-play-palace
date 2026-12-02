@@ -3,7 +3,7 @@ import { world } from "./world";
 import { gates, ZONE_NAMES, refreshGateCosts } from "./zones";
 import { COST_PAP } from "./uber";
 import { isGuest, queueCommand } from "./network-state";
-import { RARE_WEAPONS, rollBoxWeapon, type WeaponPower } from "./rare-weapons";
+import { RARE_WEAPONS, rollBoxWeapon, papPowerFor, PAP_ABILITY, type WeaponPower } from "./rare-weapons";
 
 export type Phase = "menu" | "playing" | "dead";
 
@@ -213,7 +213,7 @@ export const useGame = create<GameState>((set, get) => ({
       ammo: Math.round(base.mag * 1.5),
       reserve: Math.round(base.mag * 1.5) * (base.mags + 2),
       reloading: false,
-      notice: `${base.name} potenziata!`,
+      notice: `${base.name} potenziata!${papPowerFor(s.weapon, base.rare) ? ` ${PAP_ABILITY[papPowerFor(s.weapon, base.rare) ?? "chain"]}` : ""}`,
     });
     world.reloadTimer = 0;
     world.shake = Math.max(world.shake, 0.5);

@@ -9,7 +9,7 @@ import { Users, Copy, LogOut } from 'lucide-react';
 import { network, useNetwork, isGuest, type Room, type RemoteState } from './network-state';
 import { world, resetWorld, resolveCollisions, controlPrefs, type ControlMode } from './world';
 import { useGame, WEAPONS, type PickupKind } from './store';
-import { planPowerHits } from './rare-weapons';
+import { planPowerHits, papPowerFor } from './rare-weapons';
 import { gates, refreshGateCosts } from './zones';
 import { ubers, feedKill, allUbersCharged } from './uber';
 
@@ -104,7 +104,9 @@ export function MultiplayerConnection() {
         if (cmd.kind === 'hit') {
           const z = world.zombies[Number(cmd.index)];
           if (!z?.active || z.dying > 0 || Math.hypot(z.pos.x-p.x,z.pos.z-p.z)>75) continue;
-          const power = WEAPONS[Number(cmd.weapon)]?.power;
+          const weaponIndex = Number(cmd.weapon);
+          const base = WEAPONS[weaponIndex];
+          const power = base?.power ?? (cmd.upgraded === true ? papPowerFor(weaponIndex, base?.rare) : undefined);
           const hits = planPowerHits(power, z, world.zombies, Math.min(999, Math.max(0, Number(cmd.damage) || 0)));
           for (const hit of hits) {
             const victim = hit.zombie;

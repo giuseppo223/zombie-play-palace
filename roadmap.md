@@ -6,6 +6,8 @@
 
 ## Fatto
 
+- [x] Alcune armi Pack-a-Punch ricevono automaticamente fulmine a catena, esplosione, cura, respinta o esecuzione; poteri condivisi con i colpi degli ospiti online.
+
 - [x] Scelta iniziale tra prima e terza persona, indipendente dai comandi e disponibile anche nel menu online; ritorno alla scelta per riprovare. Entrambe le visuali e lo sparo verificati in partita, menu a 360px senza sovrapposizioni, 19 test passati; controller e telefono fisici non provati.
 
 - [x] Grafica meno cubica: corpi e volti arrotondati per personaggio/zombie/boss, auto con ruote, facciate dettagliate e illuminazione migliorata. Schermate desktop e orizzontale verificate senza errori, 16 test passati. Modelli CC0 esterni non scaricabili; fluidità su telefono reale non misurata.

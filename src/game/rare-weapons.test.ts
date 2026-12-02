@@ -35,3 +35,30 @@ it("executes wounded normal zombies but not bosses", () => {
   z.boss = true;
   expect(planPowerHits("execute", z, world.zombies, 20)[0]?.damage).toBe(20);
 });
+
+it("grants automatic powers only after a successful Pack-a-Punch purchase", () => {
+  for (const [weapon, power] of [[0, "chain"], [2, "blast"], [4, "drain"], [6, "repulse"], [8, "execute"]] as const) {
+    useGame.setState({ weapon, upgraded: false, papUnlocked: true, points: 5000 });
+    expect(useGame.getState().weaponDef().power).toBeUndefined();
+    useGame.getState().buyPap();
+    expect(useGame.getState().weaponDef().power).toBe(power);
+    expect(useGame.getState().points).toBe(0);
+  }
+});
+
+it("keeps some upgraded weapons ordinary and preserves existing rare powers", () => {
+  useGame.setState({ weapon: 1, upgraded: true });
+  expect(useGame.getState().weaponDef().power).toBeUndefined();
+  useGame.setState({ weapon: 28, upgraded: true });
+  expect(useGame.getState().weaponDef().power).toBe("chain");
+});
+
+it("automatically applies the upgraded weapon power to hits", () => {
+  useGame.setState({ weapon: 0, upgraded: false, papUnlocked: true, points: 5000 });
+  useGame.getState().buyPap();
+  world.zombies.slice(0, 2).forEach((z, i) => { z.active = true; z.hp = z.maxHp = 100; z.pos.set(i * 2, 0, 0); });
+  const target = world.zombies[0];
+  if (!target) throw new Error("Missing zombie");
+  const def = useGame.getState().weaponDef();
+  expect(planPowerHits(def.power, target, world.zombies, def.damage).map(h => h.damage)).toEqual([2.5, 1.75]);
+});

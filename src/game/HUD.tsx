@@ -188,7 +188,8 @@ export function HUD() {
             }`}
           >
             <div className="max-w-56 break-words font-hud text-sm uppercase tracking-[0.2em] text-muted-foreground">
-              {WEAPONS[g.weapon]?.rare && <span className="text-accent">RARA · </span>}{WEAPONS[g.weapon]?.name}
+              {WEAPONS[g.weapon]?.rare && <span className="text-accent">RARA · </span>}{g.weaponDef().name}
+              {g.weaponDef().ability && <span className="block text-accent">{g.weaponDef().ability}</span>}
             </div>
             <div className="font-grunge text-2xl leading-tight text-foreground">
               {g.reloading ? "RICARICA" : `${g.ammo} / ${g.reserve}`}
