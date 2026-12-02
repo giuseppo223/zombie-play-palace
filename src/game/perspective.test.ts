@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { cameraRig, viewPrefs, stepPitch, MAX_PITCH } from "./perspective";
+import { cameraRig, viewPrefs, stepPitch, MAX_PITCH, lookDelta, clampSensitivity } from "./perspective";
 
 describe("starting perspective selection", () => {
+  it("scales horizontal and vertical look sensitivity for mouse, touch and controller", () => {
+    expect(lookDelta(100, 0, 0.05, 2)).toBe(0.64);
+    expect(lookDelta(160, 0, 0.05, 0.5)).toBe(0.256);
+    expect(lookDelta(0, 1, 0.05, 2)).toBeCloseTo(0.36);
+    expect(stepPitch(0, 100, 0, 0.05, true, 2)).toBe(-0.64);
+    expect(stepPitch(0, 100, 0, 0.05, false, 2)).toBe(0);
+  });
+  it("limits saved sensitivity to the slider range with a safe default", () => {
+    expect(clampSensitivity(0)).toBe(0.25);
+    expect(clampSensitivity(10)).toBe(3);
+    expect(clampSensitivity(NaN)).toBe(1);
+  });
   it("keeps vertical view level when the setting is off", () => {
     expect(stepPitch(0.5, 100, 1, 0.05, false)).toBe(0);
   });

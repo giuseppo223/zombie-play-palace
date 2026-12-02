@@ -6,6 +6,8 @@
 
 ## Fatto
 
+- [x] Cursore della sensibilità nelle impostazioni, salvato sul dispositivo e applicato a visuale orizzontale/verticale per PC, touch e controller.
+
 - [x] Impostazioni nella home con scelta salvata per visuale su e giù, separata per comandi PC/touch/controller; test delle direzioni e prova della scelta e del movimento mouse in partita superati.
 
 - [x] Alcune armi Pack-a-Punch ricevono automaticamente fulmine a catena, esplosione, cura, respinta o esecuzione; poteri condivisi con i colpi degli ospiti online.

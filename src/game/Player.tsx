@@ -19,7 +19,7 @@ import { useGame, type PickupKind, type PerkId } from "./store";
 import { useUi, STATION_POS, BOX_POS, PERK_POSITIONS, type Zone } from "./ui-store";
 import { isGuest, queueCommand } from "./network-state";
 import { planPowerHits } from "./rare-weapons";
-import { cameraRig, viewPrefs, lookPrefs, stepPitch } from "./perspective";
+import { cameraRig, viewPrefs, lookPrefs, stepPitch, lookDelta } from "./perspective";
 
 const SPEED = 6.4;
 const DROP_CHANCE = 0.045;
@@ -217,15 +217,10 @@ export function Player() {
     if (hipL.current) hipL.current.visible = rig.showBody;
     if (hipR.current) hipR.current.visible = rig.showBody;
 
-    world.yaw -= input.yawDelta * 0.0032;
+    world.yaw -= lookDelta(input.yawDelta, playing && controlPrefs.mode === "pad" ? input.aimX : 0, delta, lookPrefs.sensitivity);
     input.yawDelta = 0;
-    world.pitch = stepPitch(world.pitch, input.pitchDelta, playing && controlPrefs.mode === "pad" ? input.aimY : 0, delta, playing && lookPrefs.vertical);
+    world.pitch = stepPitch(world.pitch, input.pitchDelta, playing && controlPrefs.mode === "pad" ? input.aimY : 0, delta, playing && lookPrefs.vertical, lookPrefs.sensitivity);
     input.pitchDelta = 0;
-    // gamepad: right stick still turns the view
-    if (playing && controlPrefs.mode === "pad" && input.aimX !== 0) {
-      const a = input.aimX;
-      world.yaw -= Math.sign(a) * Math.pow(Math.abs(a), 1.6) * 3.6 * delta;
-    }
 
 
     forward(world.yaw, v.fwd);

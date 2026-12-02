@@ -10,7 +10,8 @@ import { MultiplayerLobby, TeamHUD } from "./Multiplayer";
 import { useNetwork } from "./network-state";
 import { Button } from "@/components/ui/button";
 import { Eye, UserRound, Settings } from "lucide-react";
-import { viewPrefs, lookPrefs, type Perspective } from "./perspective";
+import { viewPrefs, lookPrefs, clampSensitivity, type Perspective } from "./perspective";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -66,10 +67,14 @@ export function HUD() {
   const [controlMode, setControlMode] = useState<ControlMode>(controlPrefs.mode);
   const [perspective, setPerspective] = useState<Perspective>(viewPrefs.perspective);
   const [verticalLook, setVerticalLook] = useState(lookPrefs.vertical);
+  const [sensitivity, setSensitivity] = useState(lookPrefs.sensitivity);
   useEffect(() => {
     try {
       lookPrefs.vertical = localStorage.getItem("zombie-vertical-look") === "true";
       setVerticalLook(lookPrefs.vertical);
+      const savedSensitivity = localStorage.getItem("zombie-look-sensitivity");
+      lookPrefs.sensitivity = savedSensitivity === null ? 1 : clampSensitivity(Number(savedSensitivity));
+      setSensitivity(lookPrefs.sensitivity);
     } catch { /* Storage can be unavailable in private browsers. */ }
   }, []);
   const [padConnected, setPadConnected] = useState(false);
@@ -449,6 +454,19 @@ export function HUD() {
                   lookPrefs.vertical = enabled;
                   setVerticalLook(enabled);
                   try { localStorage.setItem("zombie-vertical-look", String(enabled)); } catch { /* Keep the session setting. */ }
+                }} />
+              </div>
+              <div className="space-y-3 pb-3">
+                <div className="flex items-center justify-between gap-3 font-hud">
+                  <span id="look-sensitivity-label">Sensibilità della visuale</span>
+                  <output className="shrink-0 tabular-nums text-accent">{Math.round(sensitivity * 100)}%</output>
+                </div>
+                <Slider aria-labelledby="look-sensitivity-label" min={25} max={300} step={5} value={[Math.round(sensitivity * 100)]} onValueChange={(values) => {
+                  const value = values[0];
+                  if (value === undefined) return;
+                  lookPrefs.sensitivity = clampSensitivity(value / 100);
+                  setSensitivity(lookPrefs.sensitivity);
+                  try { localStorage.setItem("zombie-look-sensitivity", String(lookPrefs.sensitivity)); } catch { /* Keep the session setting. */ }
                 }} />
               </div>
             </DialogContent>
