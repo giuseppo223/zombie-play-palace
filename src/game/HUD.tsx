@@ -461,7 +461,7 @@ export function HUD() {
                   <span id="look-sensitivity-label">Sensibilità della visuale</span>
                   <output className="shrink-0 tabular-nums text-accent">{Math.round(sensitivity * 100)}%</output>
                 </div>
-                <Slider aria-labelledby="look-sensitivity-label" min={25} max={300} step={5} value={[Math.round(sensitivity * 100)]} onValueChange={(values) => {
+                <Slider ref={(el) => el?.querySelector("[role=slider]")?.setAttribute("aria-labelledby", "look-sensitivity-label")} min={25} max={300} step={5} value={[Math.round(sensitivity * 100)]} onValueChange={(values) => {
                   const value = values[0];
                   if (value === undefined) return;
                   lookPrefs.sensitivity = clampSensitivity(value / 100);
