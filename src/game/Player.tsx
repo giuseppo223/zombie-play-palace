@@ -1,6 +1,6 @@
 import { RoundedGeometry, OrganicGeometry } from "./ModelGeometry";
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { world, input, resolveCollisions, forward, controlPrefs, rayBlockDistance, type Zombie } from "./world";
 
@@ -65,6 +65,7 @@ export function Player() {
   const anim = useRef({ moveBlend: 0, lean: 0, recoil: 0, reloadT: 0 });
   const wasReloading = useRef(false);
   const lastCameraMode = useRef("");
+  const camera = useThree((st) => st.camera);
 
   const v = useMemo(
     () => ({
@@ -81,9 +82,12 @@ export function Player() {
   );
 
   function fireRay(g: ReturnType<typeof useGame.getState>, def: ReturnType<typeof g.weaponDef>) {
-    forward(world.yaw, v.dir);
+    // aim along the real 3D crosshair line of the camera (includes pitch and shoulder offset)
+    camera.getWorldDirection(v.dir);
+    v.origin.copy(camera.position);
     // touch: aim the shot at the nearest zombie in front, without turning the camera
     if (touchAutoAim()) {
+      forward(world.yaw, v.tmp);
       let best: Zombie | null = null;
       let bestD2 = 38 * 38;
       for (const z of world.zombies) {
@@ -93,47 +97,55 @@ export function Player() {
         const d2 = dx * dx + dz * dz;
         if (d2 >= bestD2) continue;
         const d = Math.sqrt(d2) || 1;
-        if ((dx * v.dir.x + dz * v.dir.z) / d < 0.6) continue; // ~53° cone
+        if ((dx * v.tmp.x + dz * v.tmp.z) / d < 0.6) continue; // ~53° cone
         bestD2 = d2;
         best = z;
       }
-      if (best) v.dir.set(best.pos.x - world.playerPos.x, 0, best.pos.z - world.playerPos.z).normalize();
+      if (best) {
+        v.origin.copy(world.playerPos).setY(1.35);
+        v.dir.set(best.pos.x - v.origin.x, (1.0 * best.scale) - v.origin.y, best.pos.z - v.origin.z).normalize();
+      }
     }
     v.dir.x += (Math.random() - 0.5) * def.spread * 2;
     v.dir.z += (Math.random() - 0.5) * def.spread * 2;
     v.dir.normalize();
-    v.origin.copy(world.playerPos);
-    v.origin.y = 1.35;
-
+    const hLen = Math.hypot(v.dir.x, v.dir.z) || 1e-6;
+    const hx = v.dir.x / hLen;
+    const hz = v.dir.z / hLen;
+    const slope = v.dir.y / hLen; // height change per metre along the ground
+    // ground distance from the ray origin to the player (camera sits behind the player in third person)
+    const startS = Math.max(0, (world.playerPos.x - v.origin.x) * hx + (world.playerPos.z - v.origin.z) * hz);
+    const sx = v.origin.x + hx * startS;
+    const sz = v.origin.z + hz * startS;
     // normal shots stop at walls, closed gates and solid objects
-    const maxT = def.rare ? 70 : rayBlockDistance(v.origin.x, v.origin.z, v.dir.x, v.dir.z, 70);
+    let maxS = startS + (def.rare ? 70 : rayBlockDistance(sx, sz, hx, hz, 70));
+    // the shot also ends where it hits the ground
+    if (slope < -1e-4) maxS = Math.min(maxS, v.origin.y / -slope);
+
     const hits: { t: number; z: Zombie; head: boolean }[] = [];
     for (const z of world.zombies) {
       if (!z.active || z.dying > 0) continue;
-      v.tmp.set(z.pos.x - v.origin.x, 0, z.pos.z - v.origin.z);
-      const t = v.tmp.x * v.dir.x + v.tmp.z * v.dir.z;
-      if (t < 0 || t > maxT) continue;
-      const px = v.origin.x + v.dir.x * t;
-      const pz = v.origin.z + v.dir.z * t;
-      const lateral = Math.hypot(z.pos.x - px, z.pos.z - pz);
+      const t = (z.pos.x - v.origin.x) * hx + (z.pos.z - v.origin.z) * hz;
+      if (t < startS - 0.6 || t > maxS) continue;
+      const lateral = Math.hypot(z.pos.x - (v.origin.x + hx * t), z.pos.z - (v.origin.z + hz * t));
+      const rayY = v.origin.y + slope * t;
       const bodyR = (z.boss ? 0.55 : 0.42) * z.scale;
       const headR = 0.24 * z.scale;
       const headY = (z.boss ? 1.8 : 1.63) * z.scale;
       const bodyTop = (z.boss ? 1.7 : 1.4) * z.scale;
-      const rayY = v.origin.y;
-      if (lateral < headR && Math.abs(rayY - headY) < headR + 0.12) hits.push({ t, z, head: true });
-      else if (lateral < bodyR && rayY < bodyTop) hits.push({ t, z, head: false });
+      if (lateral < headR + 0.04 && Math.abs(rayY - headY) < headR + 0.06) hits.push({ t, z, head: true });
+      else if (lateral < bodyR && rayY > 0 && rayY < bodyTop) hits.push({ t, z, head: false });
     }
     hits.sort((a, b) => a.t - b.t);
     const targets = def.pierce ? hits : hits.slice(0, 1);
 
     const tracer = world.tracers.find((tr) => tr.life <= 0);
-    const endT = def.pierce ? maxT : hits[0] ? hits[0].t : maxT;
+    const endT = def.pierce ? maxS : hits[0] ? hits[0].t : maxS;
     if (tracer) {
       tracer.life = 0.09;
       tracer.power = def.power;
-      tracer.from.set(v.origin.x + v.dir.x * 0.8, 1.35, v.origin.z + v.dir.z * 0.8);
-      tracer.to.set(v.origin.x + v.dir.x * endT, 1.35, v.origin.z + v.dir.z * endT);
+      tracer.from.set(world.playerPos.x + hx * 0.8, 1.35, world.playerPos.z + hz * 0.8);
+      tracer.to.set(v.origin.x + hx * endT, Math.max(0.05, v.origin.y + slope * endT), v.origin.z + hz * endT);
     }
 
     for (const h of targets) {
