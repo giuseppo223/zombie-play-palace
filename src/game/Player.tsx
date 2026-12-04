@@ -87,7 +87,8 @@ export function Player() {
     v.origin.copy(camera.position);
     // touch: aim the shot at the nearest zombie in front, without turning the camera
     if (touchAutoAim()) {
-      forward(world.yaw, v.tmp);
+      // only snap to a zombie that is already almost under the crosshair and visible
+      v.tmp.set(v.dir.x, 0, v.dir.z).normalize();
       let best: Zombie | null = null;
       let bestD2 = 38 * 38;
       for (const z of world.zombies) {
@@ -97,7 +98,8 @@ export function Player() {
         const d2 = dx * dx + dz * dz;
         if (d2 >= bestD2) continue;
         const d = Math.sqrt(d2) || 1;
-        if ((dx * v.tmp.x + dz * v.tmp.z) / d < 0.6) continue; // ~53° cone
+        if ((dx * v.tmp.x + dz * v.tmp.z) / d < 0.985) continue; // ~10° cone
+        if (rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / d, dz / d, d) < d - 0.6) continue;
         bestD2 = d2;
         best = z;
       }
