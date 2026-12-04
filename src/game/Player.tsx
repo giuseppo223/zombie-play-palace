@@ -20,6 +20,7 @@ import { useUi, STATION_POS, BOX_POS, PERK_POSITIONS, type Zone } from "./ui-sto
 import { isGuest, queueCommand } from "./network-state";
 import { planPowerHits } from "./rare-weapons";
 import { cameraRig, viewPrefs, lookPrefs, stepPitch, lookDelta } from "./perspective";
+import { nearTunnel } from "./tunnels";
 
 const SPEED = 6.4;
 const DROP_CHANCE = 0.045;
@@ -446,6 +447,17 @@ export function Player() {
     const shake = world.shake * 0.12;
     v.camPos.copy(world.playerPos).addScaledVector(v.fwd, -rig.back).addScaledVector(v.right, rig.side);
     v.camPos.y = rig.height;
+    if (perspective === "third" && nearTunnel(world.playerPos.x, world.playerPos.z, 2)) {
+      const dx = v.camPos.x - world.playerPos.x, dz = v.camPos.z - world.playerPos.z;
+      const distance = Math.hypot(dx, dz);
+      if (distance > 0) {
+        const clear = Math.max(0.2, rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / distance, dz / distance, distance) - 0.35);
+        v.camPos.x = world.playerPos.x + dx * clear / distance;
+        v.camPos.z = world.playerPos.z + dz * clear / distance;
+      }
+      // Do not interpolate through bunker walls when rounding a corner.
+      camera.position.copy(v.camPos);
+    }
     v.camPos.x += (Math.random() - 0.5) * shake;
     v.camPos.y += (Math.random() - 0.5) * shake;
     const cameraMode = `${g.phase}:${perspective}`;

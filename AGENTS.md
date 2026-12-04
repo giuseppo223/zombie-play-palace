@@ -21,3 +21,5 @@
 - Keep perspective preferences and camera-rig settings in a browser-safe local module, independent of input modes and room state, so every player chooses their own view.
 - Vertical-look preferences and pitch limits live in the local perspective module; all explicit input modes feed the same pitch stepper, keeping sign conventions consistent.
 - Apply the locally saved sensitivity through the shared look-delta function on both axes and all input modes to preserve consistent scaling.
+- Keep seeded tunnel footprints and wall colliders in the browser-safe tunnel layout module; reserve them from city clutter so co-op shares traversable rooms without changing zone/gate ids.
+- Dev-only `?tunnel=1|2&room=1|2|3` places the player at that entrance or room after a normal menu start, enabling reproducible tunnel graphics checks.

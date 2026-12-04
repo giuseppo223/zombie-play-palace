@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { City } from "./City";
+import { Tunnels } from "./Tunnels";
 import { ZoneWalls } from "./Zones";
 import { UberSystem } from "./Uber";
 import { Player } from "./Player";
@@ -12,6 +13,7 @@ import { controlPrefs, input, world } from "./world";
 import { useGame, PERKS } from "./store";
 import { useUi } from "./ui-store";
 import { MultiplayerConnection, RemotePlayers } from "./Multiplayer";
+import { tunnels, tunnelPoint } from "./tunnels";
 
 function SceneReady() {
   useFrame(({ gl }) => { gl.domElement.parentElement?.setAttribute("data-scene-ready", "true"); });
@@ -64,6 +66,21 @@ function useInputBindings() {
 
 export function GameCanvas() {
   useInputBindings();
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    // Reproducible graphical checks without changing published progression.
+    const params = new URLSearchParams(window.location.search);
+    const tunnel = tunnels[Number(params.get("tunnel")) - 1];
+    if (!tunnel) return;
+    return useGame.subscribe((state, previous) => {
+      if (state.phase !== "playing" || previous.phase === "playing") return;
+      const room = tunnel.rooms[Number(params.get("room")) - 1];
+      const point = tunnelPoint(tunnel, room?.x ?? 0, room?.z ?? -11);
+      world.playerPos.set(point.x, 0, point.z);
+      world.yaw = tunnel.yaw + Math.PI;
+    });
+  }, []);
 
   useEffect(() => {
     const onBlur = () => {
@@ -130,6 +147,7 @@ export function GameCanvas() {
         >
           <Atmosphere />
           <City />
+          <Tunnels />
           <ZoneWalls />
           <Station />
           <MysteryBox />

@@ -4,6 +4,7 @@ import { resetUbers } from "./uber";
 import type { BossKind } from "./bosses";
 import type { PerkId } from "./store";
 import type { WeaponPower } from "./rare-weapons";
+import { nearTunnel, tunnelWalls } from "./tunnels";
 
 export type Zombie = {
   active: boolean;
@@ -167,7 +168,7 @@ export const PERK_SPOTS: { id: PerkId; x: number; z: number }[] =
         const r = 12 * S + rand(seed++) * (ARENA_RADIUS - 20 * S);
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
-        if (nearWall(x, z, 12) || nearGate(x, z, 12)) continue;
+        if (nearWall(x, z, 12) || nearGate(x, z, 12) || nearTunnel(x, z, 12)) continue;
         if (Object.values(POI).some((p) => Math.hypot(x - p.x, z - p.z) < 15)) continue;
         if (out.some((p) => Math.hypot(x - p.x, z - p.z) < 80)) continue;
         out.push({ id, x, z });
@@ -179,6 +180,7 @@ export const PERK_SPOTS: { id: PerkId; x: number; z: number }[] =
   })();
 
 function nearPoi(x: number, z: number, r: number) {
+  if (nearTunnel(x, z, r)) return true;
   if (Object.values(POI).some((p) => Math.hypot(x - p.x, z - p.z) < r)) return true;
   if (nearGate(x, z, r + 1)) return true;
   return PERK_SPOTS.some((p) => Math.hypot(x - p.x, z - p.z) < r);
@@ -210,6 +212,7 @@ export const buildings: Building[] = (() => {
 })();
 
 world.obstacles = buildings.map((b) => ({ x: b.x, z: b.z, hx: b.w / 2, hz: b.d / 2 }));
+world.obstacles.push(...tunnelWalls);
 
 /** Props scattered around the street level (crates, barrels, cars). */
 export type Prop = { kind: "car" | "barrel" | "crate"; x: number; z: number; rot: number };
@@ -244,7 +247,8 @@ export const LAMP_RINGS = [
 LAMP_RINGS.forEach(({ r, n }, ri) => {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + ri * 0.3;
-    world.obstacles.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, hx: 0.15, hz: 0.15 });
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!nearTunnel(x, z, 1)) world.obstacles.push({ x, z, hx: 0.15, hz: 0.15 });
   }
 });
 

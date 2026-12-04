@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { buildings, props, ARENA_RADIUS, LAMP_RINGS } from "./world";
 import { MAP_SCALE } from "./zones";
 import { asphaltTexture, facadeTexture } from "./textures";
+import { nearTunnel } from "./tunnels";
 
 type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number };
 
@@ -97,6 +98,7 @@ export function City() {
         const a = (i / n) * Math.PI * 2 + ri * 0.3;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
+         if (nearTunnel(x, z, 1)) continue;
         poles.push({ x, y: 2.4, z, sx: 0.12, sy: 4.8, sz: 0.12, rot: 0 });
         heads.push({ x, y: 4.7, z: z + 0.35, sx: 0.4, sy: 0.16, sz: 0.9, rot: 0 });
         if (every < 99 && i % every === 0) lit.push({ x, z });
