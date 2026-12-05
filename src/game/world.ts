@@ -4,7 +4,7 @@ import { resetUbers } from "./uber";
 import type { BossKind } from "./bosses";
 import type { PerkId } from "./store";
 import type { WeaponPower } from "./rare-weapons";
-import { nearTunnel, tunnelWalls } from "./tunnels";
+import { nearTunnel, tunnelWalls, rampWalls, groundHeight } from "./tunnels";
 
 export type Zombie = {
   active: boolean;
@@ -45,7 +45,7 @@ export type Pickup = {
   life: number;
 };
 
-export type Obstacle = { x: number; z: number; hx: number; hz: number; rot?: number };
+export type Obstacle = { x: number; z: number; hx: number; hz: number; rot?: number; minY?: number; maxY?: number };
 
 export const ARENA_RADIUS = R_OUTER;
 const S = MAP_SCALE;
@@ -212,7 +212,7 @@ export const buildings: Building[] = (() => {
 })();
 
 world.obstacles = buildings.map((b) => ({ x: b.x, z: b.z, hx: b.w / 2, hz: b.d / 2 }));
-world.obstacles.push(...tunnelWalls);
+world.obstacles.push(...tunnelWalls, ...rampWalls);
 
 /** Props scattered around the street level (crates, barrels, cars). */
 export type Prop = { kind: "car" | "barrel" | "crate"; x: number; z: number; rot: number };
@@ -278,7 +278,7 @@ function getGrid() {
 }
 
 export function resolveCollisions(pos: THREE.Vector3, radius: number) {
-  collideWalls(pos, radius);
+  if (pos.y > -0.5) collideWalls(pos, radius);
   const g = getGrid();
   const cx0 = Math.floor(pos.x / CELL);
   const cz0 = Math.floor(pos.z / CELL);
@@ -286,6 +286,7 @@ export function resolveCollisions(pos: THREE.Vector3, radius: number) {
   const cell = g.get(cellKey(gx, gz));
   if (!cell) continue;
   for (const o of cell) {
+    if (pos.y + 1.8 < (o.minY ?? 0) || pos.y >= (o.maxY ?? Infinity)) continue;
     const wx = pos.x - o.x;
     const wz = pos.z - o.z;
     const reach = Math.max(o.hx, o.hz) + radius + 0.5;
@@ -310,6 +311,7 @@ export function resolveCollisions(pos: THREE.Vector3, radius: number) {
     pos.x = (pos.x / d) * ARENA_RADIUS;
     pos.z = (pos.z / d) * ARENA_RADIUS;
   }
+  pos.y = groundHeight(pos.x, pos.z, pos.y);
 }
 
 export function resetWorld() {
@@ -361,10 +363,12 @@ function raySeg(ox: number, oz: number, dx: number, dz: number, s: Seg, pad: num
 }
 
 /** Distance along a flat ray until it hits a wall, closed gate or solid obstacle. */
-export function rayBlockDistance(ox: number, oz: number, dx: number, dz: number, maxT: number) {
+export function rayBlockDistance(ox: number, oz: number, dx: number, dz: number, maxT: number, originY = 1.35, slope = 0) {
   let best = maxT;
-  for (const s of walls) best = Math.min(best, raySeg(ox, oz, dx, dz, s, WALL_T / 2));
-  for (const g of gates) if (!g.open) best = Math.min(best, raySeg(ox, oz, dx, dz, g.seg, WALL_T / 2));
+  if (originY >= 0) {
+    for (const s of walls) best = Math.min(best, raySeg(ox, oz, dx, dz, s, WALL_T / 2));
+    for (const g of gates) if (!g.open) best = Math.min(best, raySeg(ox, oz, dx, dz, g.seg, WALL_T / 2));
+  }
   const g = getGrid();
   const ex = ox + dx * best;
   const ez = oz + dz * best;
@@ -388,7 +392,8 @@ export function rayBlockDistance(ox: number, oz: number, dx: number, dz: number,
       let tmin = 0;
       let tmax = best;
       let ok = true;
-      for (const [p, d, h] of [[lx, ldx, o.hx], [lz, ldz, o.hz]] as const) {
+      const minY = o.minY ?? 0, maxY = o.maxY ?? 100;
+      for (const [p, d, h] of [[lx, ldx, o.hx], [lz, ldz, o.hz], [originY - (minY + maxY) / 2, slope, (maxY - minY) / 2]] as const) {
         if (Math.abs(d) < 1e-9) {
           if (p < -h || p > h) ok = false;
         } else {

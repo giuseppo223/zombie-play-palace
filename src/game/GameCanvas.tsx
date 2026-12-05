@@ -13,10 +13,13 @@ import { controlPrefs, input, world } from "./world";
 import { useGame, PERKS } from "./store";
 import { useUi } from "./ui-store";
 import { MultiplayerConnection, RemotePlayers } from "./Multiplayer";
-import { tunnels, tunnelPoint } from "./tunnels";
+import { tunnels, tunnelPoint, TUNNEL_DEPTH, RAMP_START } from "./tunnels";
 
 function SceneReady() {
-  useFrame(({ gl }) => { gl.domElement.parentElement?.setAttribute("data-scene-ready", "true"); });
+  useFrame(({ gl }) => {
+    gl.domElement.parentElement?.setAttribute("data-scene-ready", "true");
+    if (import.meta.env.DEV) gl.domElement.parentElement?.setAttribute("data-player-height", world.playerPos.y.toFixed(3));
+  });
   return null;
 }
 
@@ -76,8 +79,8 @@ export function GameCanvas() {
     return useGame.subscribe((state, previous) => {
       if (state.phase !== "playing" || previous.phase === "playing") return;
       const room = tunnel.rooms[Number(params.get("room")) - 1];
-      const point = tunnelPoint(tunnel, room?.x ?? 0, room?.z ?? -11);
-      world.playerPos.set(point.x, 0, point.z);
+      const point = tunnelPoint(tunnel, room?.x ?? 0, room?.z ?? RAMP_START - 5);
+      world.playerPos.set(point.x, room ? -TUNNEL_DEPTH : 0, point.z);
       world.yaw = tunnel.yaw + Math.PI;
     });
   }, []);

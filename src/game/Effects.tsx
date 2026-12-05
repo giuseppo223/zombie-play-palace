@@ -32,7 +32,7 @@ function PickupMesh({ index }: { index: number }) {
     }
     g.visible = true;
     const t = clock.elapsedTime;
-    g.position.set(p.pos.x, 1 + Math.sin(t * 3 + index) * 0.15, p.pos.z);
+    g.position.set(p.pos.x, p.pos.y + 1 + Math.sin(t * 3 + index) * 0.15, p.pos.z);
     g.rotation.y = t * 2.2;
     const c = PICKUP_COLOR[p.kind];
     const blink = p.life < 6 ? (Math.sin(t * 14) > 0 ? 1 : 0.15) : 1;

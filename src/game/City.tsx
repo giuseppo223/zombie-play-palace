@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { buildings, props, ARENA_RADIUS, LAMP_RINGS } from "./world";
 import { MAP_SCALE } from "./zones";
 import { asphaltTexture, facadeTexture } from "./textures";
-import { nearTunnel } from "./tunnels";
+import { nearTunnel, tunnels, tunnelPoint, RAMP_START, RAMP_END } from "./tunnels";
 
 type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number };
 
@@ -40,6 +40,23 @@ function Instances({
 }
 
 export function City() {
+  const street = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, ARENA_RADIUS + 30, 0, Math.PI * 2, false);
+    for (const tunnel of tunnels) {
+      const hole = new THREE.Path();
+      const corners = [[-4, RAMP_START], [4, RAMP_START], [4, RAMP_END], [-4, RAMP_END]] as const;
+      corners.forEach(([x, z], i) => {
+        const point = tunnelPoint(tunnel, x, z);
+        if (i === 0) hole.moveTo(point.x, -point.z); else hole.lineTo(point.x, -point.z);
+      });
+      hole.closePath(); shape.holes.push(hole);
+    }
+    const geo = new THREE.ShapeGeometry(shape, 128);
+    const positions = geo.getAttribute("position"), uv = geo.getAttribute("uv");
+    for (let i = 0; i < positions.count; i++) uv.setXY(i, positions.getX(i) / (ARENA_RADIUS * 2) + 0.5, positions.getY(i) / (ARENA_RADIUS * 2) + 0.5);
+    return geo;
+  }, []);
   const asphalt = useMemo(() => {
     const t = asphaltTexture();
     t.repeat.set(14 * MAP_SCALE, 14 * MAP_SCALE);
@@ -120,7 +137,7 @@ export function City() {
     <group>
       {/* street */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[ARENA_RADIUS + 30, 128]} />
+        <primitive object={street} attach="geometry" />
         <meshStandardMaterial map={asphalt} roughness={0.55} metalness={0.15} color="#7e848c" />
       </mesh>
 

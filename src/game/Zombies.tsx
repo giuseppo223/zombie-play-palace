@@ -6,6 +6,7 @@ import { world, resolveCollisions, MAX_ZOMBIES, ARENA_RADIUS, type Zombie } from
 import { zoneAt, randomPointInZone } from "./zones";
 import { useGame } from "./store";
 import { isGuest, network, useNetwork } from "./network-state";
+import { tunnelSpawn, tunnelAt } from "./tunnels";
 import { BOSS_DEFS, chooseBoss } from "./bosses";
 
 const SKIN = "#6f7f63";
@@ -75,7 +76,7 @@ function ZombieMesh({ index }: { index: number }) {
 
     if (z.dying > 0) {
       const p = Math.min(1, z.dying / 0.9);
-      g.position.set(z.pos.x, -0.1 * p, z.pos.z);
+      g.position.set(z.pos.x, z.pos.y -0.1 * p, z.pos.z);
       g.rotation.set(-p * (Math.PI / 2) * 0.95, z.facing, 0);
       g.scale.setScalar(z.scale);
       if (bossLight.current) bossLight.current.intensity = 6 * (1 - p);
@@ -85,7 +86,7 @@ function ZombieMesh({ index }: { index: number }) {
     const rate = z.boss ? 3.2 : 5.2;
     const walk = Math.sin(t * rate + z.phase);
     const walk2 = Math.sin(t * rate + z.phase + Math.PI);
-    g.position.set(z.pos.x, Math.abs(walk) * (z.boss ? 0.12 : 0.06), z.pos.z);
+    g.position.set(z.pos.x, z.pos.y + Math.abs(walk) * (z.boss ? 0.12 : 0.06), z.pos.z);
     g.rotation.set(0, z.facing, Math.sin(t * 2.6 + z.phase) * (z.boss ? 0.04 : 0.07));
     g.scale.setScalar(z.scale * (1 + z.hitFlash * 0.12));
 
@@ -243,6 +244,8 @@ function ZombieMesh({ index }: { index: number }) {
 
 /** Place a zombie somewhere inside the player's current zone, away from the player. */
 function placeInPlayerZone(z: Zombie, boss: boolean) {
+  const underground = world.playerPos.y < -3 ? tunnelSpawn(world.playerPos.x, world.playerPos.z, Math.random() * 10000) : null;
+  if (underground) { z.pos.set(underground.x, underground.y, underground.z); resolveCollisions(z.pos, boss ? 1.2 : 0.6); return; }
   const pz = zoneAt(world.playerPos.x, world.playerPos.z);
   randomPointInZone(pz, world.playerPos.x, world.playerPos.z, 14, z.pos);
   const d = Math.hypot(z.pos.x, z.pos.z);
@@ -363,13 +366,13 @@ export function ZombieSystem() {
       z.attackCd = Math.max(0, z.attackCd - delta);
 
       let targetId = room?.id ?? '';
-      let tx = world.playerPos.x, tz = world.playerPos.z;
+      let tx = world.playerPos.x, ty = world.playerPos.y, tz = world.playerPos.z;
       let targetWidow = widow;
-      let nearest = g.health > 0 ? Math.hypot(tx-z.pos.x,tz-z.pos.z) : Infinity;
+      let nearest = g.health > 0 ? Math.hypot(tx-z.pos.x,ty-z.pos.y,tz-z.pos.z) : Infinity;
       for (const remote of network.remotes.values()) {
         if (remote.health <= 0 || remote.phase !== 'playing') continue;
-        const d = Math.hypot(remote.x-z.pos.x,remote.z-z.pos.z);
-        if (d < nearest) { nearest=d; tx=remote.x; tz=remote.z; targetId=remote.id; targetWidow=remote.widow; }
+        const d = Math.hypot(remote.x-z.pos.x,(remote.y ?? 0)-z.pos.y,remote.z-z.pos.z);
+        if (d < nearest) { nearest=d; tx=remote.x; ty=remote.y ?? 0; tz=remote.z; targetId=remote.id; targetWidow=remote.widow; }
       }
       if (!Number.isFinite(nearest)) continue;
       const playerZone = zoneAt(tx,tz);
@@ -380,7 +383,7 @@ export function ZombieSystem() {
       z.facing = Math.atan2(dirs.toPlayer.x, dirs.toPlayer.z) + Math.PI;
 
       // Only the coordinator resolves abilities; guests receive visuals and damage packets.
-      const sameZone = zoneAt(z.pos.x, z.pos.z) === playerZone;
+      const sameZone = zoneAt(z.pos.x, z.pos.z) === playerZone && Math.abs(z.pos.y - ty) < 3;
       if (z.boss && z.bossKind !== "brute") {
         const def = BOSS_DEFS[z.bossKind];
         z.abilityCd = Math.max(0, z.abilityCd - delta);
@@ -403,7 +406,7 @@ export function ZombieSystem() {
                 const slot = world.zombies.find(o => !o.active);
                 if (!slot) break;
                 spawn(slot, g.round, Math.random() * 10);
-                randomPointInZone(playerZone, tx, tz, 8, slot.pos);
+                if (ty >= -3) randomPointInZone(playerZone, tx, tz, 8, slot.pos);
                 resolveCollisions(slot.pos, 0.6);
               }
             }
@@ -430,9 +433,9 @@ export function ZombieSystem() {
       }
 
       const reach = z.boss ? 2.3 : 1.15;
-      if (dist > reach) {
+      if (dist > reach || Math.abs(z.pos.y - ty) > 2) {
         // stuck behind a zone wall after the player moved on: re-emerge in the player's zone
-        if (dist > 22 && zoneAt(z.pos.x, z.pos.z) !== playerZone) {
+        if ((dist > 22 && zoneAt(z.pos.x, z.pos.z) !== playerZone) || Math.abs(z.pos.y - ty) > 3 || (z.pos.y < -3 && tunnelAt(z.pos.x, z.pos.z) && dist > 12)) {
           z.stuck += delta;
           if (z.stuck > 3) {
             placeInPlayerZone(z, z.boss);
@@ -455,7 +458,7 @@ export function ZombieSystem() {
       // separate from other zombies so they don't stack
       const myR = z.boss ? 1.1 : 0.425;
       for (const o of world.zombies) {
-        if (o === z || !o.active || o.dying > 0) continue;
+        if (o === z || !o.active || o.dying > 0 || Math.abs(o.pos.y - z.pos.y) > 2) continue;
         const dx = z.pos.x - o.pos.x;
         const dz = z.pos.z - o.pos.z;
         const d2 = dx * dx + dz * dz;

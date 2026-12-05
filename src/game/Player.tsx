@@ -93,20 +93,20 @@ export function Player() {
       let best: Zombie | null = null;
       let bestD2 = 38 * 38;
       for (const z of world.zombies) {
-        if (!z.active || z.dying > 0) continue;
+        if (!z.active || z.dying > 0 || (z.pos.y < -3) !== (world.playerPos.y < -3)) continue;
         const dx = z.pos.x - world.playerPos.x;
         const dz = z.pos.z - world.playerPos.z;
         const d2 = dx * dx + dz * dz;
         if (d2 >= bestD2) continue;
         const d = Math.sqrt(d2) || 1;
         if ((dx * v.tmp.x + dz * v.tmp.z) / d < 0.985) continue; // ~10° cone
-        if (rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / d, dz / d, d) < d - 0.6) continue;
+        if (rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / d, dz / d, d, world.playerPos.y + 1.35) < d - 0.6) continue;
         bestD2 = d2;
         best = z;
       }
       if (best) {
-        v.origin.copy(world.playerPos).setY(1.35);
-        v.dir.set(best.pos.x - v.origin.x, (1.0 * best.scale) - v.origin.y, best.pos.z - v.origin.z).normalize();
+        v.origin.copy(world.playerPos).setY(world.playerPos.y + 1.35);
+        v.dir.set(best.pos.x - v.origin.x, best.pos.y + (1.0 * best.scale) - v.origin.y, best.pos.z - v.origin.z).normalize();
       }
     }
     v.dir.x += (Math.random() - 0.5) * def.spread * 2;
@@ -121,23 +121,23 @@ export function Player() {
     const sx = v.origin.x + hx * startS;
     const sz = v.origin.z + hz * startS;
     // normal shots stop at walls, closed gates and solid objects
-    let maxS = startS + (def.rare ? 70 : rayBlockDistance(sx, sz, hx, hz, 70));
+    let maxS = startS + (def.rare ? 70 : rayBlockDistance(sx, sz, hx, hz, 70, v.origin.y + slope * startS, slope));
     // the shot also ends where it hits the ground
-    if (slope < -1e-4) maxS = Math.min(maxS, v.origin.y / -slope);
+    if (slope < -1e-4) maxS = Math.min(maxS, (v.origin.y - world.playerPos.y) / -slope);
 
     const hits: { t: number; z: Zombie; head: boolean }[] = [];
     for (const z of world.zombies) {
-      if (!z.active || z.dying > 0) continue;
+      if (!z.active || z.dying > 0 || (z.pos.y < -3) !== (world.playerPos.y < -3)) continue;
       const t = (z.pos.x - v.origin.x) * hx + (z.pos.z - v.origin.z) * hz;
       if (t < startS - 0.6 || t > maxS) continue;
       const lateral = Math.hypot(z.pos.x - (v.origin.x + hx * t), z.pos.z - (v.origin.z + hz * t));
       const rayY = v.origin.y + slope * t;
       const bodyR = (z.boss ? 0.55 : 0.42) * z.scale;
       const headR = 0.24 * z.scale;
-      const headY = (z.boss ? 1.8 : 1.63) * z.scale;
-      const bodyTop = (z.boss ? 1.7 : 1.4) * z.scale;
+      const headY = z.pos.y + (z.boss ? 1.8 : 1.63) * z.scale;
+      const bodyTop = z.pos.y + (z.boss ? 1.7 : 1.4) * z.scale;
       if (lateral < headR + 0.04 && Math.abs(rayY - headY) < headR + 0.06) hits.push({ t, z, head: true });
-      else if (lateral < bodyR && rayY > 0 && rayY < bodyTop) hits.push({ t, z, head: false });
+      else if (lateral < bodyR && rayY > z.pos.y && rayY < bodyTop) hits.push({ t, z, head: false });
     }
     hits.sort((a, b) => a.t - b.t);
     const targets = def.pierce ? hits : hits.slice(0, 1);
@@ -147,8 +147,8 @@ export function Player() {
     if (tracer) {
       tracer.life = 0.09;
       tracer.power = def.power;
-      tracer.from.set(world.playerPos.x + hx * 0.8, 1.35, world.playerPos.z + hz * 0.8);
-      tracer.to.set(v.origin.x + hx * endT, Math.max(0.05, v.origin.y + slope * endT), v.origin.z + hz * endT);
+      tracer.from.set(world.playerPos.x + hx * 0.8, world.playerPos.y + 1.35, world.playerPos.z + hz * 0.8);
+      tracer.to.set(v.origin.x + hx * endT, Math.max(world.playerPos.y + 0.05, v.origin.y + slope * endT), v.origin.z + hz * endT);
     }
 
     for (const h of targets) {
@@ -170,7 +170,7 @@ export function Player() {
       }
       if (!hit.primary) {
         const arc = world.tracers.find(t => t.life <= 0);
-        if (arc) { arc.life = 0.09; arc.power = def.power; arc.from.copy(z.pos).setY(1.35); arc.to.copy(victim.pos).setY(1.35); }
+        if (arc) { arc.life = 0.09; arc.power = def.power; arc.from.copy(z.pos).setY(z.pos.y + 1.35); arc.to.copy(victim.pos).setY(victim.pos.y + 1.35); }
       }
       if (victim.hp <= 0) {
         victim.dying = 0.001;
@@ -401,7 +401,7 @@ export function Player() {
       const cycle = world.playerBob;
       const bob = Math.abs(Math.sin(cycle)) * 0.06 * a.moveBlend;
       const breathe = Math.sin(t * 1.6) * 0.008 * (1 - a.moveBlend);
-      gr.position.set(world.playerPos.x, bob + breathe, world.playerPos.z);
+      gr.position.set(world.playerPos.x, world.playerPos.y + bob + breathe, world.playerPos.z);
       gr.rotation.y = world.yaw;
 
       // torso lean forward when running, sideways on strafe, flinch when hurt
@@ -446,12 +446,12 @@ export function Player() {
     // ---------- locally selected camera ----------
     const shake = world.shake * 0.12;
     v.camPos.copy(world.playerPos).addScaledVector(v.fwd, -rig.back).addScaledVector(v.right, rig.side);
-    v.camPos.y = rig.height;
-    if (perspective === "third" && nearTunnel(world.playerPos.x, world.playerPos.z, 2)) {
+    v.camPos.y = world.playerPos.y + rig.height;
+    if (perspective === "third" && world.playerPos.y < -0.5 && nearTunnel(world.playerPos.x, world.playerPos.z, 2)) {
       const dx = v.camPos.x - world.playerPos.x, dz = v.camPos.z - world.playerPos.z;
       const distance = Math.hypot(dx, dz);
       if (distance > 0) {
-        const clear = Math.max(0.2, rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / distance, dz / distance, distance) - 0.35);
+        const clear = Math.max(0.2, rayBlockDistance(world.playerPos.x, world.playerPos.z, dx / distance, dz / distance, distance, world.playerPos.y + 1.35) - 0.35);
         v.camPos.x = world.playerPos.x + dx * clear / distance;
         v.camPos.z = world.playerPos.z + dz * clear / distance;
       }
@@ -465,7 +465,7 @@ export function Player() {
     else camera.position.lerp(v.camPos, 1 - Math.exp(-14 * delta));
     lastCameraMode.current = cameraMode;
     v.look.copy(world.playerPos).addScaledVector(v.fwd, 10).addScaledVector(v.right, rig.lookSide);
-    v.look.y = rig.lookHeight;
+    v.look.y = world.playerPos.y + rig.lookHeight;
     camera.lookAt(v.look);
     camera.rotateX(world.pitch);
     gl.domElement.parentElement?.setAttribute("data-view-pitch", world.pitch.toFixed(3));

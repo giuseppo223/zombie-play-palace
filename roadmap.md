@@ -6,6 +6,8 @@
 
 ## Fatto
 
+- [ ] Portare i due tunnel sotto terra con rampe e sei stanze ciascuno; verificare discesa, risalita e combattimento alla nuova altezza.
+
 - [x] Due entrate casuali deterministiche con tunnel a curve e tre stanze ciascuno; sei test su passaggi, collisioni e colpi superati, entrata desktop e stanza orizzontale verificate senza errori. Fluidità su telefono fisico non misurata.
 
 - [x] Cursore della sensibilità nelle impostazioni, salvato sul dispositivo e applicato a visuale orizzontale/verticale per PC, touch e controller.

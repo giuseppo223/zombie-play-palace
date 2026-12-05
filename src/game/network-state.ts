@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export const MAX_PLAYERS = 3;
 export type Member = { id: string; name: string };
 export type Room = { code: string; id: string; hostId: string | null; started: boolean; members: Member[] };
-export type RemoteState = { id: string; x: number; z: number; yaw: number; health: number; phase: string; widow: boolean };
+export type RemoteState = { id: string; x: number; y?: number; z: number; yaw: number; health: number; phase: string; widow: boolean };
 export const useNetwork = create<{ room: Room | null; connected: boolean; error: string }>(() => ({ room: null, connected: false, error: '' }));
 export const network = {
   remotes: new Map<string, RemoteState>(),

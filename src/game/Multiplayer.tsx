@@ -64,12 +64,12 @@ export function MultiplayerLobby({ onMode }: { onMode: (mode: ControlMode) => vo
 type Snapshot = ReturnType<typeof makeSnapshot>;
 function makeSnapshot() {
   const g = useGame.getState();
-  return { round: g.round, left: g.zombiesLeft, boss: g.bossHp, gates: gates.map(x => x.open), charges: ubers.map(x => x.charge), zombies: world.zombies.map(z => ({ active: z.active, x: z.pos.x, z: z.pos.z, hp: z.hp, maxHp: z.maxHp, facing: z.facing, dying: z.dying, boss: z.boss, bossKind: z.bossKind, abilityWindup: z.abilityWindup, chargeTime: z.chargeTime, scale: z.scale, phase: z.phase, hitFlash: z.hitFlash, damage: z.damage, speed: z.speed })), pickups: world.pickups.map(p => ({ active: p.active, x: p.pos.x, z: p.pos.z, kind: p.kind, life: p.life })) };
+  return { round: g.round, left: g.zombiesLeft, boss: g.bossHp, gates: gates.map(x => x.open), charges: ubers.map(x => x.charge), zombies: world.zombies.map(z => ({ active: z.active, x: z.pos.x, y: z.pos.y, z: z.pos.z, hp: z.hp, maxHp: z.maxHp, facing: z.facing, dying: z.dying, boss: z.boss, bossKind: z.bossKind, abilityWindup: z.abilityWindup, chargeTime: z.chargeTime, scale: z.scale, phase: z.phase, hitFlash: z.hitFlash, damage: z.damage, speed: z.speed })), pickups: world.pickups.map(p => ({ active: p.active, x: p.pos.x, y: p.pos.y, z: p.pos.z, kind: p.kind, life: p.life })) };
 }
 function applySnapshot(s: Snapshot) {
   if (!s || !Array.isArray(s.zombies)) return;
-  s.zombies.forEach((z, i) => { const target = world.zombies[i]; if (!target) return; Object.assign(target, z); target.pos.set(z.x, 0, z.z); });
-  s.pickups.forEach((p, i) => { const target = world.pickups[i]; if (!target) return; Object.assign(target, p); target.pos.set(p.x, 0, p.z); });
+  s.zombies.forEach((z, i) => { const target = world.zombies[i]; if (!target) return; Object.assign(target, z); target.pos.set(z.x, z.y ?? 0, z.z); });
+  s.pickups.forEach((p, i) => { const target = world.pickups[i]; if (!target) return; Object.assign(target, p); target.pos.set(p.x, p.y ?? 0, p.z); });
   s.gates.forEach((open, i) => { const gate = gates[i]; if (gate) gate.open = open; }); refreshGateCosts();
   s.charges.forEach((charge, i) => { const u = ubers[i]; if (u) u.charge = charge; });
   const g = useGame.getState(); if (g.round !== s.round) g.setRound(s.round);
@@ -114,12 +114,12 @@ export function MultiplayerConnection() {
             victim.hp -= hit.damage; victim.hitFlash = 1;
             if (power === 'drain') send({ kind: 'heal', id: p.id, amount: 4 });
             if (power === 'repulse') {
-              const direction = victim.pos.clone().sub(new THREE.Vector3(p.x, 0, p.z)).normalize();
+              const direction = victim.pos.clone().sub(new THREE.Vector3(p.x, p.y ?? 0, p.z)).normalize();
               victim.pos.addScaledVector(direction, victim.boss ? 0.6 : 3);
               resolveCollisions(victim.pos, victim.boss ? 0.8 : 0.42);
             }
             const effect = world.tracers.find(t => t.life <= 0);
-            if (effect) { effect.life = 0.09; effect.power = power; effect.from.set(p.x, 1.35, p.z); effect.to.copy(victim.pos).setY(1.35); }
+            if (effect) { effect.life = 0.09; effect.power = power; effect.from.set(p.x, (p.y ?? 0) + 1.35, p.z); effect.to.copy(victim.pos).setY(victim.pos.y + 1.35); }
             const kill = victim.hp <= 0;
             if (kill) { victim.dying = 0.001; feedKill(victim.pos); useGame.getState().syncUbers(ubers.map(u => u.charge), allUbersCharged()); }
             const head = cmd.head && hit.primary;
@@ -163,7 +163,7 @@ export function MultiplayerConnection() {
     const tick = setInterval(() => {
       const r = useNetwork.getState().room; const g = useGame.getState();
       if (!r?.started || !subscribed || document.hidden) return;
-      const player: RemoteState = { id: r.id, x: world.playerPos.x, z: world.playerPos.z, yaw: world.yaw, health: g.health, phase: g.phase, widow: g.perks.includes('widow') };
+      const player: RemoteState = { id: r.id, x: world.playerPos.x, y: world.playerPos.y, z: world.playerPos.z, yaw: world.yaw, health: g.health, phase: g.phase, widow: g.perks.includes('widow') };
       const commands = network.commands.splice(0, 40);
       const snapshot = r.hostId === r.id ? makeSnapshot() : undefined;
       const state = JSON.stringify({ player, snapshot }); const now = performance.now();
@@ -184,8 +184,9 @@ function RemotePlayer({ id }: { id: string }) {
     if (!p || !mesh) return;
     mesh.visible = p.health > 0;
     const t = 1-Math.exp(-12*Math.min(dt,.05)); const oldX = mesh.position.x, oldZ = mesh.position.z;
-    if (Math.hypot(oldX-p.x,oldZ-p.z)>5) mesh.position.set(p.x,0,p.z);
+    if (Math.hypot(oldX-p.x,oldZ-p.z)>5) mesh.position.set(p.x,p.y ?? 0,p.z);
     else { mesh.position.x += (p.x-oldX)*t; mesh.position.z += (p.z-oldZ)*t; }
+    mesh.position.y += ((p.y ?? 0) - mesh.position.y) * t;
     mesh.rotation.y += Math.atan2(Math.sin(p.yaw-mesh.rotation.y), Math.cos(p.yaw-mesh.rotation.y))*t;
     const swing = Math.hypot(oldX-p.x,oldZ-p.z)>.04 ? Math.sin(performance.now()*.009)*.5 : 0;
     if (left.current) left.current.rotation.x=swing; if (right.current) right.current.rotation.x=-swing;
