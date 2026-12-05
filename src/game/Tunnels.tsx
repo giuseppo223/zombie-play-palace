@@ -92,7 +92,7 @@ export function Tunnels() {
     <Batch items={tunnel.cells.map(cell => ({ ...cell, y: 3 }))} geometry={assets.vault} material={assets.concrete} />
     <Batch items={tunnel.cells.map(cell => ({ x: cell.x, y: 3, z: cell.z - 3.9 }))} geometry={assets.rib} material={assets.steel} />
     <Batch items={tunnel.cells.map(cell => ({ ...cell, y: 5.8, sx: 1.5, sy: 0.15, sz: 0.3 }))} geometry={assets.box} material={assets.light} />
-    <Batch items={tunnel.cells.map(cell => ({ x: cell.x + 3.5, y: 2.5, z: cell.z }))} geometry={assets.pipe} material={assets.steel} />
+    <Batch items={localTunnelWalls(tunnel).filter(wall => wall.hx < 1).map(wall => ({ x: wall.x + (wall.x > 0 ? -0.4 : 0.4), y: 2.5, z: wall.z }))} geometry={assets.pipe} material={assets.steel} />
     <mesh position={[0, 4.8, -4.12]} rotation-y={Math.PI}>
       <planeGeometry args={[4, 1]} /><meshBasicMaterial map={assets.signs[tunnel.id] ?? null} side={THREE.DoubleSide} />
     </mesh>
