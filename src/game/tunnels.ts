@@ -1,9 +1,11 @@
-/** Seeded underground bunkers shared by solo and co-op browsers. */
-export const TUNNEL_CELL = 8;
+/** Seeded narrow earthen tunnels shared by solo and co-op browsers. */
+export const TUNNEL_CELL = 2;
+export const TUNNEL_HEIGHT = 2.5;
+export const TUNNEL_HALF_WIDTH = TUNNEL_CELL / 2;
 export const TUNNEL_WALL = 0.6;
 export const TUNNEL_DEPTH = 10;
 export const RAMP_START = -28;
-export const RAMP_END = -4;
+export const RAMP_END = -TUNNEL_HALF_WIDTH;
 export type TunnelCell = { x: number; z: number; room: boolean };
 export type Tunnel = { id: number; x: number; z: number; yaw: number; cells: TunnelCell[]; rooms: { x: number; z: number }[] };
 export type TunnelWall = { x: number; z: number; hx: number; hz: number; rot: number; minY: number; maxY: number };
@@ -56,7 +58,7 @@ export function localTunnelWalls(tunnel: Tunnel): TunnelWall[] {
     if (cell.x === 0 && cell.z === 0 && dz === -1) continue;
     result.push({ x: cell.x + dx * TUNNEL_CELL / 2, z: cell.z + dz * TUNNEL_CELL / 2,
       hx: dx ? TUNNEL_WALL / 2 : TUNNEL_CELL / 2 + TUNNEL_WALL / 2,
-      hz: dz ? TUNNEL_WALL / 2 : TUNNEL_CELL / 2 + TUNNEL_WALL / 2, rot: 0, minY: -TUNNEL_DEPTH, maxY: -TUNNEL_DEPTH + 3 });
+      hz: dz ? TUNNEL_WALL / 2 : TUNNEL_CELL / 2 + TUNNEL_WALL / 2, rot: 0, minY: -TUNNEL_DEPTH, maxY: -TUNNEL_DEPTH + TUNNEL_HEIGHT });
   }
   return result;
 }
@@ -65,7 +67,7 @@ export const tunnelWalls: TunnelWall[] = tunnels.flatMap(tunnel => localTunnelWa
   ...wall, ...tunnelPoint(tunnel, wall.x, wall.z), rot: tunnel.yaw,
 })));
 export const rampWalls: TunnelWall[] = tunnels.flatMap(tunnel => [-1, 1].map(side => ({
-  ...tunnelPoint(tunnel, side * 4, (RAMP_START + RAMP_END) / 2),
+  ...tunnelPoint(tunnel, side * TUNNEL_HALF_WIDTH, (RAMP_START + RAMP_END) / 2),
   hx: TUNNEL_WALL / 2, hz: (RAMP_END - RAMP_START) / 2,
   rot: tunnel.yaw, minY: -TUNNEL_DEPTH, maxY: 0.8,
 })));
@@ -79,7 +81,7 @@ export function tunnelLocal(tunnel: Tunnel, x: number, z: number) {
 export function tunnelAt(x: number, z: number) {
   return tunnels.find(tunnel => {
     const point = tunnelLocal(tunnel, x, z);
-    return tunnel.cells.some(cell => Math.abs(point.x - cell.x) <= 4.01 && Math.abs(point.z - cell.z) <= 4.01);
+    return tunnel.cells.some(cell => Math.abs(point.x - cell.x) <= TUNNEL_HALF_WIDTH + 0.01 && Math.abs(point.z - cell.z) <= TUNNEL_HALF_WIDTH + 0.01);
   });
 }
 
@@ -87,7 +89,7 @@ export function tunnelAt(x: number, z: number) {
 export function groundHeight(x: number, z: number, previousY = 0) {
   for (const tunnel of tunnels) {
     const p = tunnelLocal(tunnel, x, z);
-    if (Math.abs(p.x) < 4 && p.z >= RAMP_START && p.z <= RAMP_END) {
+    if (Math.abs(p.x) < TUNNEL_HALF_WIDTH && p.z >= RAMP_START && p.z <= RAMP_END) {
       return -TUNNEL_DEPTH * (p.z - RAMP_START) / (RAMP_END - RAMP_START);
     }
   }

@@ -448,6 +448,7 @@ export function Player() {
     v.camPos.copy(world.playerPos).addScaledVector(v.fwd, -rig.back).addScaledVector(v.right, rig.side);
     v.camPos.y = world.playerPos.y + rig.height;
     if (perspective === "third" && world.playerPos.y < -0.5 && nearTunnel(world.playerPos.x, world.playerPos.z, 2)) {
+      v.camPos.y = world.playerPos.y + 1.7;
       const dx = v.camPos.x - world.playerPos.x, dz = v.camPos.z - world.playerPos.z;
       const distance = Math.hypot(dx, dz);
       if (distance > 0) {
@@ -455,7 +456,7 @@ export function Player() {
         v.camPos.x = world.playerPos.x + dx * clear / distance;
         v.camPos.z = world.playerPos.z + dz * clear / distance;
       }
-      // Do not interpolate through bunker walls when rounding a corner.
+      // Keep the shoulder camera below low earthen ceilings and inside tight corners.
       camera.position.copy(v.camPos);
     }
     v.camPos.x += (Math.random() - 0.5) * shake;

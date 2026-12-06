@@ -23,3 +23,4 @@
 - Apply the locally saved sensitivity through the shared look-delta function on both axes and all input modes to preserve consistent scaling.
 - Keep seeded tunnel footprints, ramp height sampling and vertically bounded colliders in the browser-safe tunnel layout module; player, camera, zombie and network positions retain Y so underground rooms do not interfere with street traversal.
 - Dev-only `?tunnel=1|2&room=1..6` places the player at that entrance or room after a normal menu start; `data-player-height` reports actual ramp descent for graphical checks.
+- Derive tunnel rendering, street cutouts and ramp collision widths from shared layout dimensions; mismatched openings leave holes or block traversal.

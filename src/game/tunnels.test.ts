@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { tunnels, makeTunnels, localTunnelWalls, tunnelPoint, TUNNEL_CELL, TUNNEL_DEPTH, RAMP_START, RAMP_END, groundHeight } from "./tunnels";
+import { tunnels, makeTunnels, localTunnelWalls, tunnelPoint, TUNNEL_CELL, TUNNEL_DEPTH, TUNNEL_HEIGHT, TUNNEL_HALF_WIDTH, RAMP_START, RAMP_END, groundHeight } from "./tunnels";
 import { resolveCollisions, rayBlockDistance, buildings, props } from "./world";
 import { nearWall, nearGate } from "./zones";
 
@@ -16,13 +16,13 @@ it("connects every room to its entrance and leaves only one open mouth per tunne
     const cells = new Set(tunnel.cells.map(cell => `${cell.x},${cell.z}`));
     const reached = new Set(["0,0"]), pending = [{ x: 0, z: 0 }];
     let perimeter = 0;
-    for (const cell of tunnel.cells) for (const [dx, dz] of [[8, 0], [-8, 0], [0, 8], [0, -8]] as const) {
+    for (const cell of tunnel.cells) for (const [dx, dz] of [[TUNNEL_CELL, 0], [-TUNNEL_CELL, 0], [0, TUNNEL_CELL], [0, -TUNNEL_CELL]] as const) {
       if (!cells.has(`${cell.x + dx},${cell.z + dz}`)) perimeter++;
     }
     while (pending.length) {
       const cell = pending.pop();
       if (!cell) break;
-      for (const [dx, dz] of [[8, 0], [-8, 0], [0, 8], [0, -8]] as const) {
+      for (const [dx, dz] of [[TUNNEL_CELL, 0], [-TUNNEL_CELL, 0], [0, TUNNEL_CELL], [0, -TUNNEL_CELL]] as const) {
         const next = { x: cell.x + dx, z: cell.z + dz }, key = `${next.x},${next.z}`;
         if (cells.has(key) && !reached.has(key)) { reached.add(key); pending.push(next); }
       }
@@ -69,12 +69,24 @@ it("makes tunnel walls solid and stops ordinary shots while leaving the entrance
   }
 });
 
-it("places all six rooms and vaulted ceilings completely below the street", () => {
-  expect(-TUNNEL_DEPTH + 7).toBeLessThan(0);
+it("places all six rooms and low ceilings completely below the street", () => {
+  expect(-TUNNEL_DEPTH + TUNNEL_HEIGHT).toBeLessThan(0);
   for (const tunnel of tunnels) for (const room of tunnel.rooms) {
     const point = tunnelPoint(tunnel, room.x, room.z);
     expect(groundHeight(point.x, point.z, -10)).toBe(-10);
     expect(groundHeight(point.x, point.z, 0)).toBe(0);
+  }
+});
+
+it("uses small entrances and narrow passages while keeping their centres walkable", () => {
+  expect(TUNNEL_CELL).toBeLessThanOrEqual(2);
+  expect(TUNNEL_HEIGHT).toBeLessThanOrEqual(2.5);
+  for (const tunnel of tunnels) {
+    const outside = tunnelPoint(tunnel, TUNNEL_HALF_WIDTH + 0.1, (RAMP_START + RAMP_END) / 2);
+    expect(groundHeight(outside.x, outside.z, 0)).toBe(0);
+    const wall = localTunnelWalls(tunnel).find(w => w.x === TUNNEL_HALF_WIDTH && w.z === 0);
+    expect(wall?.hx).toBe(0.3);
+    expect(wall?.maxY).toBe(-7.5);
   }
 });
 

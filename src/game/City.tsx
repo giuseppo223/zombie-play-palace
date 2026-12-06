@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { buildings, props, ARENA_RADIUS, LAMP_RINGS } from "./world";
 import { MAP_SCALE } from "./zones";
 import { asphaltTexture, facadeTexture } from "./textures";
-import { nearTunnel, tunnels, tunnelPoint, RAMP_START, RAMP_END } from "./tunnels";
+import { nearTunnel, tunnels, tunnelPoint, RAMP_START, RAMP_END, TUNNEL_HALF_WIDTH } from "./tunnels";
 
 type Inst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number };
 
@@ -45,7 +45,7 @@ export function City() {
     shape.absarc(0, 0, ARENA_RADIUS + 30, 0, Math.PI * 2, false);
     for (const tunnel of tunnels) {
       const hole = new THREE.Path();
-      const corners = [[-4, RAMP_START], [4, RAMP_START], [4, RAMP_END], [-4, RAMP_END]] as const;
+      const corners = [[-TUNNEL_HALF_WIDTH, RAMP_START], [TUNNEL_HALF_WIDTH, RAMP_START], [TUNNEL_HALF_WIDTH, RAMP_END], [-TUNNEL_HALF_WIDTH, RAMP_END]] as const;
       corners.forEach(([x, z], i) => {
         const point = tunnelPoint(tunnel, x, z);
         if (i === 0) hole.moveTo(point.x, -point.z); else hole.lineTo(point.x, -point.z);
