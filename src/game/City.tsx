@@ -138,7 +138,7 @@ export function City() {
       {/* street */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <primitive object={street} attach="geometry" />
-        <meshStandardMaterial map={asphalt} roughness={0.55} metalness={0.15} color="#7e848c" />
+        <meshStandardMaterial map={asphalt} roughness={0.55} metalness={0.15} color="#7e848c" side={THREE.DoubleSide} />
       </mesh>
 
       {/* arena edge: rubble barricade ring */}

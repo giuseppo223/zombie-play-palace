@@ -6,7 +6,7 @@
 
 ## Fatto
 
-- [ ] Portare i due tunnel sotto terra con rampe e sei stanze ciascuno; verificare discesa, risalita e combattimento alla nuova altezza.
+- [x] Due tunnel a dieci metri sotto terra con rampe e sei stanze ciascuno; nove test su stanze, collisioni, discesa/risalita e colpi superati. Discesa in partita e sesta stanza orizzontale verificate; combattimento completo online e fluidità su telefono fisico non verificati.
 
 - [x] Due entrate casuali deterministiche con tunnel a curve e tre stanze ciascuno; sei test su passaggi, collisioni e colpi superati, entrata desktop e stanza orizzontale verificate senza errori. Fluidità su telefono fisico non misurata.
 

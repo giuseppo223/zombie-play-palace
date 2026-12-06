@@ -393,13 +393,13 @@ export function ZombieSystem() {
             z.abilityCd = def.cooldown;
             if (z.bossKind === "charger") { z.chargeTime = 1.2; z.chargeX = dirs.toPlayer.x; z.chargeZ = dirs.toPlayer.z; }
             if (z.bossKind === "storm") {
-              const hit = (id: string, x: number, zz: number) => {
-                if (zoneAt(x, zz) !== zoneAt(z.pos.x, z.pos.z) || Math.hypot(x-z.pos.x, zz-z.pos.z) > def.range) return;
+              const hit = (id: string, x: number, y: number, zz: number) => {
+                if (Math.abs(y - z.pos.y) > 3 || zoneAt(x, zz) !== zoneAt(z.pos.x, z.pos.z) || Math.hypot(x-z.pos.x, zz-z.pos.z) > def.range) return;
                 if (room && id !== room.id) network.damage(id, z.damage * 0.7);
                 else { g.damage(z.damage * 0.7); world.hurt = 1; world.shake = 0.8; }
               };
-              if (g.health > 0) hit(room?.id ?? '', world.playerPos.x, world.playerPos.z);
-              for (const p of network.remotes.values()) if (p.health > 0 && p.phase === 'playing') hit(p.id, p.x, p.z);
+              if (g.health > 0) hit(room?.id ?? '', world.playerPos.x, world.playerPos.y, world.playerPos.z);
+              for (const p of network.remotes.values()) if (p.health > 0 && p.phase === 'playing') hit(p.id, p.x, p.y ?? 0, p.z);
             }
             if (z.bossKind === "summoner") {
               for (let i = 0; i < 3; i++) {
@@ -423,7 +423,7 @@ export function ZombieSystem() {
           z.pos.x += z.chargeX * 14 * delta;
           z.pos.z += z.chargeZ * 14 * delta;
           resolveCollisions(z.pos, 0.9);
-          if (Math.hypot(tx-z.pos.x, tz-z.pos.z) < 2.3 && z.attackCd <= 0) {
+          if (Math.hypot(tx-z.pos.x, ty-z.pos.y, tz-z.pos.z) < 2.3 && z.attackCd <= 0) {
             z.attackCd = 1.6; z.chargeTime = 0;
             if (room && targetId !== room.id) network.damage(targetId, z.damage * 1.3);
             else { g.damage(z.damage * 1.3); world.hurt = 1; world.shake = 1; }
