@@ -71,7 +71,7 @@ function rampShell() {
     for (let j = 0; j <= arc + 2; j++) {
       const theta = Math.max(0, Math.min(arc, j - 1)) / arc * Math.PI;
       const x = Math.cos(theta) * TUNNEL_HALF_WIDTH;
-      const y = j === 0 || j === arc + 2 ? floor : floor + top - TUNNEL_HALF_WIDTH + Math.sin(theta) * TUNNEL_HALF_WIDTH;
+      const y = j === 0 || j === arc + 2 ? floor : floor + top - 0.4 + Math.sin(theta) * 0.4;
       positions.push(x, y, z); uv.push(j / (arc + 2) * 2, t * 10);
       if (ring < rings && j < arc + 2) {
         const a = ring * (arc + 3) + j, b = a + arc + 3;
@@ -110,24 +110,24 @@ export function Tunnels() {
     for (const geometry of [assets.box, assets.vault, assets.shell, assets.root, assets.lamp, assets.ramp]) geometry.dispose();
   }, [assets]);
 
-  const wallHeight = TUNNEL_HEIGHT - TUNNEL_HALF_WIDTH;
+  const wallHeight = TUNNEL_HEIGHT - 0.4;
   return <group>{tunnels.map(tunnel => <group key={tunnel.id} position={[tunnel.x, 0, tunnel.z]} rotation-y={tunnel.yaw}>
     <mesh geometry={assets.ramp} material={assets.floor} receiveShadow />
     <mesh geometry={assets.shell} material={assets.earth} receiveShadow />
     {/* A small timber-framed opening with an offset camouflage cover. */}
-    {[-1, 1].map(side => <mesh key={side} position={[side * TUNNEL_HALF_WIDTH, 0.7, RAMP_START]} scale={[0.12,1.4,0.16]} geometry={assets.box} material={assets.timber} />)}
-    <mesh position={[0,1.55,RAMP_START]} scale={[2.12,0.12,0.16]} geometry={assets.box} material={assets.timber} />
+    {[-1, 1].map(side => <mesh key={side} position={[side * TUNNEL_HALF_WIDTH, 0.95, RAMP_START]} scale={[0.12,1.9,0.16]} geometry={assets.box} material={assets.timber} />)}
+    <mesh position={[0,2,RAMP_START]} scale={[2.12,0.12,0.16]} geometry={assets.box} material={assets.timber} />
     <mesh position={[1.65,0.13,RAMP_START - 0.25]} rotation={[0.12,0.3,0.1]} scale={[1.15,0.14,1.5]} geometry={assets.box} material={assets.earth} />
     <group position={[0,-TUNNEL_DEPTH,0]}>
-      <Batch items={localTunnelWalls(tunnel).map(wall => ({ x: wall.x, y: wallHeight / 2, z: wall.z, sx: wall.hx * 2, sy: wallHeight + 0.08, sz: wall.hz * 2 }))} geometry={assets.box} material={assets.earth} />
+      <Batch items={localTunnelWalls(tunnel).map(wall => ({ x: wall.x, y: TUNNEL_HEIGHT / 2, z: wall.z, sx: wall.hx * 2, sy: TUNNEL_HEIGHT + 0.08, sz: wall.hz * 2 }))} geometry={assets.box} material={assets.earth} />
       <Batch items={tunnel.cells.map(cell => ({ ...cell, y: -0.07, sx: TUNNEL_CELL, sy: 0.2, sz: TUNNEL_CELL }))} geometry={assets.box} material={assets.floor} />
-      <Batch items={tunnel.cells.map(cell => ({ ...cell, y: wallHeight }))} geometry={assets.vault} material={assets.earth} />
+      <Batch items={tunnel.cells.map(cell => ({ ...cell, y: wallHeight, sy: 0.4 }))} geometry={assets.vault} material={assets.earth} />
       <Batch items={tunnel.cells.filter((_, i) => i % 3 === 0).map(cell => ({ x: cell.x + 0.6, y: 2.05, z: cell.z }))} geometry={assets.root} material={assets.rootMat} />
       <Batch items={tunnel.rooms.map(room => ({ ...room, y: 1.8 }))} geometry={assets.lamp} material={assets.light} />
       {tunnel.rooms.map((room, index) => <group key={index} position={[room.x,0,room.z]}>
-        <mesh position={[-0.95,0.8,-0.6]} scale={[0.1,1.6,0.1]} geometry={assets.box} material={assets.timber} />
-        <mesh position={[0.95,0.8,-0.6]} scale={[0.1,1.6,0.1]} geometry={assets.box} material={assets.timber} />
-        <mesh position={[0,1.65,-0.6]} scale={[2,0.1,0.1]} geometry={assets.box} material={assets.timber} />
+        <mesh position={[-0.95,1,-0.6]} scale={[0.1,2,0.1]} geometry={assets.box} material={assets.timber} />
+        <mesh position={[0.95,1,-0.6]} scale={[0.1,2,0.1]} geometry={assets.box} material={assets.timber} />
+        <mesh position={[0,2.05,-0.6]} scale={[2,0.1,0.1]} geometry={assets.box} material={assets.timber} />
       </group>)}
     </group>
     <pointLight position={[0, -3.5, -15]} color={palette.light} intensity={12} distance={18} decay={2} />

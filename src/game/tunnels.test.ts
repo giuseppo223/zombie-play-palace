@@ -63,7 +63,7 @@ it("makes tunnel walls solid and stops ordinary shots while leaving the entrance
     resolveCollisions(pos, 0.5);
     expect(pos.distanceTo(original)).toBeGreaterThan(0.7);
     const inside = tunnelPoint(tunnel, 0, 0), outside = tunnelPoint(tunnel, 10, 0);
-    expect(rayBlockDistance(inside.x, inside.z, (outside.x - inside.x) / 10, (outside.z - inside.z) / 10, 10, -TUNNEL_DEPTH + 1.35)).toBeLessThan(4.1);
+    expect(rayBlockDistance(inside.x, inside.z, (outside.x - inside.x) / 10, (outside.z - inside.z) / 10, 10, -TUNNEL_DEPTH + 1.35)).toBeLessThan(1.1);
     const approach = tunnelPoint(tunnel, 0, -10);
     expect(rayBlockDistance(approach.x, approach.z, (inside.x - approach.x) / 10, (inside.z - approach.z) / 10, 10, -TUNNEL_DEPTH + 1.35)).toBe(10);
   }
