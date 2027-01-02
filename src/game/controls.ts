@@ -1,11 +1,11 @@
-export const ACTIONS = ['forward', 'back', 'left', 'right', 'sprint', 'fire', 'reload', 'use', 'ammo', 'heal'] as const;
+export const ACTIONS = ['forward', 'back', 'left', 'right', 'sprint', 'fire', 'reload', 'use', 'ammo', 'heal', 'switch'] as const;
 export type Action = typeof ACTIONS[number];
-export const ACTION_LABELS: Record<Action, string> = { forward: 'Avanti', back: 'Indietro', left: 'Sinistra', right: 'Destra', sprint: 'Corri', fire: 'Spara', reload: 'Ricarica', use: 'Usa / compra', ammo: 'Compra munizioni', heal: 'Cura alla stazione' };
-export const PAD_ACTIONS = ['fire', 'reload', 'use', 'ammo', 'heal', 'sprint'] as const;
+export const ACTION_LABELS: Record<Action, string> = { forward: 'Avanti', back: 'Indietro', left: 'Sinistra', right: 'Destra', sprint: 'Corri', fire: 'Spara', reload: 'Ricarica', use: 'Usa / compra', ammo: 'Compra munizioni', heal: 'Cura alla stazione', switch: 'Cambia arma' };
+export const PAD_ACTIONS = ['fire', 'reload', 'use', 'ammo', 'heal', 'sprint', 'switch'] as const;
 export const PAD_BUTTONS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'Touchpad'];
 export type Bindings = { pc: Record<Action, string>; pad: Record<typeof PAD_ACTIONS[number], number> };
 export function defaultBindings(): Bindings {
-  return { pc: { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', fire: 'Mouse0', reload: 'KeyR', use: 'KeyE', ammo: 'Digit1', heal: 'Digit2' }, pad: { fire: 7, reload: 2, use: 0, ammo: 14, heal: 3, sprint: 10 } };
+  return { pc: { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', fire: 'Mouse0', reload: 'KeyR', use: 'KeyE', ammo: 'Digit1', heal: 'Digit2', switch: 'KeyQ' }, pad: { fire: 7, reload: 2, use: 0, ammo: 14, heal: 3, sprint: 10, switch: 4 } };
 }
 export const bindings = defaultBindings();
 export function keyLabel(code: string) {

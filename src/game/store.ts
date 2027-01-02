@@ -21,6 +21,8 @@ export type WeaponDef = {
   pellets?: number;
   /** allows ray to pass through multiple zombies */
   pierce?: boolean;
+  melee?: boolean;
+  range?: number;
   rare?: boolean;
   power?: WeaponPower;
   ability?: string;
@@ -58,6 +60,9 @@ export const WEAPONS: WeaponDef[] = [
   { name: "Disintegratore", mag: 30, damage: 6, fireRate: 0.08, reload: 2.8, spread: 0.015, auto: true, mags: 4, pierce: true },
   ...RARE_WEAPONS,
 ];
+
+export const SHOVEL: WeaponDef = { name: "Pala", mag: 0, damage: 4, fireRate: 0.7, reload: 0, spread: 0, auto: false, mags: 0, melee: true, range: 2.6 };
+export const SHOVEL_ID = WEAPONS.length;
 
 export type PerkId = "jugger" | "speed" | "doubletap" | "stamin" | "revive" | "deadshot" | "vulture" | "cherry" | "mule" | "phd" | "widow" | "pop" | "blood" | "scavenger" | "precision" | "breach" | "timeslip";
 export const PERKS: { id: PerkId; name: string; desc: string; cost: number; color: string }[] = [
@@ -108,6 +113,8 @@ type GameState = {
   score: number;
   best: number;
   weapon: number;
+  weaponSlot: 0 | 1;
+  switchWeapon: () => void;
   zombiesLeft: number;
   roundBanner: number;
   notice: string;
@@ -116,7 +123,7 @@ type GameState = {
   /** boss health 0..1, -1 when no boss alive */
   bossHp: number;
   setBossHp: (n: number) => void;
-  weaponDef: () => WeaponDef;
+  weaponDef: (slot?: 0 | 1) => WeaponDef;
   start: () => void;
   die: () => void;
   toMenu: () => void;
@@ -164,12 +171,20 @@ export const useGame = create<GameState>((set, get) => ({
   score: 0,
   best: 0,
   weapon: 0,
+  weaponSlot: 0,
   zombiesLeft: 0,
   roundBanner: 0,
   notice: "",
   perks: [],
   boosts: { instakill: 0, double: 0, speed: 0 },
   bossHp: -1,
+  switchWeapon: () => {
+    const s = get();
+    if (s.phase !== "playing") return;
+    world.reloadTimer = 0;
+    world.muzzle = 0;
+    set({ weaponSlot: s.weaponSlot === 0 ? 1 : 0, reloading: false });
+  },
   setBossHp: (bossHp) => set({ bossHp }),
   zoneId: 0,
   gatesOpened: 0,
@@ -203,6 +218,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
   buyPap: () => {
     const s = get();
+    if (s.weaponSlot === 1) return set({ notice: "Seleziona l’arma da fuoco per potenziarla" });
     if (!s.papUnlocked) return set({ notice: "Carica prima le 4 Überschnalle" });
     if (s.upgraded) return set({ notice: "Arma già potenziata" });
     if (s.points < COST_PAP) return set({ notice: "Punti insufficienti" });
@@ -218,8 +234,9 @@ export const useGame = create<GameState>((set, get) => ({
     world.reloadTimer = 0;
     world.shake = Math.max(world.shake, 0.5);
   },
-  weaponDef: () => {
+  weaponDef: (slot) => {
     const s = get();
+    if ((slot ?? s.weaponSlot) === 1) return SHOVEL;
     const base = WEAPONS[s.weapon] ?? WEAPONS[0]!;
     const up = s.upgraded
       ? {
@@ -258,6 +275,7 @@ export const useGame = create<GameState>((set, get) => ({
       points: 500,
       score: 0,
       weapon: 0,
+      weaponSlot: 0,
       zombiesLeft: 0,
       roundBanner: 2.5,
       notice: "",
@@ -279,10 +297,11 @@ export const useGame = create<GameState>((set, get) => ({
     if (h <= 0 && get().phase === "playing") get().die();
   },
   heal: (n) => set({ health: Math.min(get().maxHealth, get().health + n) }),
-  spendAmmo: () => set({ ammo: Math.max(0, get().ammo - 1) }),
+  spendAmmo: () => { if (get().weaponSlot === 0) set({ ammo: Math.max(0, get().ammo - 1) }); },
   setReloading: (reloading) => set({ reloading }),
   finishReload: () => {
     const s = get();
+    if (s.weaponSlot === 1) return set({ reloading: false });
     const need = s.weaponDef().mag - s.ammo;
     const take = Math.min(need, s.reserve);
     set({ ammo: s.ammo + take, reserve: s.reserve - take, reloading: false });
@@ -312,7 +331,7 @@ export const useGame = create<GameState>((set, get) => ({
     if (s.points < COST_AMMO) return set({ notice: "Punti insufficienti" });
     set({
       points: Math.max(0, s.points - COST_AMMO),
-      reserve: s.reserve + s.weaponDef().mag * 3,
+      reserve: s.reserve + s.weaponDef(0).mag * 3,
       notice: "Munizioni acquistate",
     });
   },
@@ -346,6 +365,7 @@ export const useGame = create<GameState>((set, get) => ({
     set({
       points: Math.max(0, s.points - COST_BOX),
       weapon: next,
+      weaponSlot: 0,
       upgraded: false,
       ammo: w.mag,
       reserve: w.mag * w.mags,
@@ -356,7 +376,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
   applyPickup: (k) => {
     const s = get();
-    const w = s.weaponDef();
+    const w = s.weaponDef(0);
     if (k === "maxammo") set({ ammo: w.mag, reserve: w.mag * w.mags, reloading: false });
     const duration = s.perks.includes("timeslip") ? 1.5 : 1;
     if (k === "instakill") world.boost.instakill = 25 * duration;

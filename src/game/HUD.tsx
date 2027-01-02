@@ -1,3 +1,4 @@
+import { performAction } from "./control-actions";
 import { ControlSettings } from "./ControlSettings";
 import { bindings, parseBindings, keyLabel, PAD_BUTTONS } from "./controls";
 import { useEffect, useRef, useState } from "react";
@@ -207,16 +208,21 @@ export function HUD() {
             }`}
           >
             <div className="max-w-56 break-words font-hud text-sm uppercase tracking-[0.2em] text-muted-foreground">
-              {WEAPONS[g.weapon]?.rare && <span className="text-accent">RARA · </span>}{g.weaponDef().name}
+              {g.weaponSlot === 0 && WEAPONS[g.weapon]?.rare && <span className="text-accent">RARA · </span>}{g.weaponDef().name}
               {g.weaponDef().ability && <span className="block text-accent">{g.weaponDef().ability}</span>}
             </div>
             <div className="font-grunge text-2xl leading-tight text-foreground">
-              {g.reloading ? "RICARICA" : `${g.ammo} / ${g.reserve}`}
+              {g.weaponSlot === 1 ? "CORPO A CORPO · ∞" : g.reloading ? "RICARICA" : `${g.ammo} / ${g.reserve}`}
             </div>
             <div className="font-hud text-xs text-muted-foreground">
               uccisioni {g.kills}
             </div>
           </div>
+
+          {!showTouchControls && <button
+            className="pointer-events-auto absolute right-4 bottom-32 sm:bottom-20 border border-accent/70 bg-card/80 px-3 py-2 font-hud text-xs text-foreground"
+            onClick={() => performAction("switch")} aria-label="Cambia arma"
+          >{controlMode === "pad" ? PAD_BUTTONS[bindings.pad.switch] : keyLabel(bindings.pc.switch)} · Cambia arma</button>}
 
           {/* Überschnalle charge tracker */}
           <div
@@ -502,8 +508,8 @@ export function HUD() {
             {padConnected ? "controller collegato" : "collega il controller e premi un tasto"}
           </div>
           <div className="mt-4 space-y-1 font-hud text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <div>Controller: L muovi · R mira · {PAD_BUTTONS[bindings.pad.fire]} spara · {PAD_BUTTONS[bindings.pad.reload]} ricarica · {PAD_BUTTONS[bindings.pad.use]} usa/compra · {PAD_BUTTONS[bindings.pad.heal]} cura</div>
-            <div>Tastiera: {keyLabel(bindings.pc.forward)}/{keyLabel(bindings.pc.left)}/{keyLabel(bindings.pc.back)}/{keyLabel(bindings.pc.right)} muovi · mouse gira · {keyLabel(bindings.pc.fire)} spara · {keyLabel(bindings.pc.reload)} ricarica · {keyLabel(bindings.pc.use)} usa</div>
+            <div>Controller: L muovi · R mira · {PAD_BUTTONS[bindings.pad.fire]} spara · {PAD_BUTTONS[bindings.pad.reload]} ricarica · {PAD_BUTTONS[bindings.pad.use]} usa/compra · {PAD_BUTTONS[bindings.pad.heal]} cura · {PAD_BUTTONS[bindings.pad.switch]} cambia arma</div>
+            <div>Tastiera: {keyLabel(bindings.pc.forward)}/{keyLabel(bindings.pc.left)}/{keyLabel(bindings.pc.back)}/{keyLabel(bindings.pc.right)} muovi · mouse gira · {keyLabel(bindings.pc.fire)} spara · {keyLabel(bindings.pc.reload)} ricarica · {keyLabel(bindings.pc.use)} usa · {keyLabel(bindings.pc.switch)} cambia arma</div>
           </div>
         </div>
       )}

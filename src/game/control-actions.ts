@@ -5,7 +5,8 @@ import type { Action } from './controls';
 export function performAction(action: Action) {
   const g = useGame.getState();
   if (g.phase !== 'playing') return;
-  if (action === 'reload' && !g.reloading && g.ammo < g.weaponDef().mag && g.reserve > 0) {
+  if (action === 'switch') { g.switchWeapon(); return; }
+  if (action === 'reload' && !g.weaponDef().melee && !g.reloading && g.ammo < g.weaponDef().mag && g.reserve > 0) {
     g.setReloading(true); world.reloadTimer = g.weaponDef().reload;
   }
   const { zone, perk, gate } = useUi.getState();

@@ -118,6 +118,10 @@ export function TouchControls() {
       >
         <div className="flex flex-col gap-3">
           <button
+            className="h-16 w-16 rounded-full border-2 border-accent/70 bg-card/80 font-hud text-[10px] uppercase tracking-widest text-foreground active:bg-accent/60"
+            onClick={() => performAction("switch")} aria-label="Cambia arma"
+          >Cambia<br />arma</button>
+          <button
             className="h-16 w-16 rounded-full border-2 border-border/70 bg-card/60 font-hud text-[10px] uppercase tracking-widest text-foreground active:bg-card"
             onPointerDown={() => key("KeyR", true)}
             onPointerUp={() => key("KeyR", false)}

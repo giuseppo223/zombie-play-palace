@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Users, Copy, LogOut } from 'lucide-react';
 import { network, useNetwork, isGuest, type Room, type RemoteState } from './network-state';
 import { world, resetWorld, resolveCollisions, controlPrefs, type ControlMode } from './world';
-import { useGame, WEAPONS, type PickupKind } from './store';
+import { useGame, WEAPONS, SHOVEL, SHOVEL_ID, type PickupKind } from './store';
 import { planPowerHits, papPowerFor } from './rare-weapons';
 import { gates, refreshGateCosts } from './zones';
 import { ubers, feedKill, allUbersCharged } from './uber';
@@ -105,8 +105,10 @@ export function MultiplayerConnection() {
           const z = world.zombies[Number(cmd.index)];
           if (!z?.active || z.dying > 0 || Math.hypot(z.pos.x-p.x,z.pos.z-p.z)>75) continue;
           const weaponIndex = Number(cmd.weapon);
-          const base = WEAPONS[weaponIndex];
-          const power = base?.power ?? (cmd.upgraded === true ? papPowerFor(weaponIndex, base?.rare) : undefined);
+          const melee = weaponIndex === SHOVEL_ID;
+          if (melee && z.pos.distanceTo(new THREE.Vector3(p.x, p.y ?? 0, p.z)) > (SHOVEL.range ?? 2.6)) continue;
+          const base = melee ? SHOVEL : WEAPONS[weaponIndex];
+          const power = base?.power ?? (!melee && cmd.upgraded === true ? papPowerFor(weaponIndex, base?.rare) : undefined);
           const hits = planPowerHits(power, z, world.zombies, Math.min(999, Math.max(0, Number(cmd.damage) || 0)));
           for (const hit of hits) {
             const victim = hit.zombie;
@@ -119,7 +121,7 @@ export function MultiplayerConnection() {
               resolveCollisions(victim.pos, victim.boss ? 0.8 : 0.42);
             }
             const effect = world.tracers.find(t => t.life <= 0);
-            if (effect) { effect.life = 0.09; effect.power = power; effect.from.set(p.x, (p.y ?? 0) + 1.35, p.z); effect.to.copy(victim.pos).setY(victim.pos.y + 1.35); }
+            if (effect && !melee) { effect.life = 0.09; effect.power = power; effect.from.set(p.x, (p.y ?? 0) + 1.35, p.z); effect.to.copy(victim.pos).setY(victim.pos.y + 1.35); }
             const kill = victim.hp <= 0;
             if (kill) { victim.dying = 0.001; feedKill(victim.pos); useGame.getState().syncUbers(ubers.map(u => u.charge), allUbersCharged()); }
             const head = cmd.head && hit.primary;

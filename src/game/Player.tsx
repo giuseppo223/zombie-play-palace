@@ -16,7 +16,7 @@ function touchAutoAim() {
 }
 import { gates, zoneAt } from "./zones";
 import { ubers, feedKill, allUbersCharged, uberCharged, PAP_POS, UBER_RADIUS } from "./uber";
-import { useGame, type PickupKind, type PerkId } from "./store";
+import { useGame, SHOVEL_ID, type PickupKind, type PerkId } from "./store";
 import { useUi, STATION_POS, BOX_POS, PERK_POSITIONS, type Zone } from "./ui-store";
 import { isGuest, queueCommand } from "./network-state";
 import { planPowerHits } from "./rare-weapons";
@@ -49,6 +49,7 @@ function tryDrop(pos: THREE.Vector3) {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export function Player() {
+  const shovelSelected = useGame(s => s.weaponSlot === 1);
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
@@ -88,7 +89,7 @@ export function Player() {
     camera.getWorldDirection(v.dir);
     v.origin.copy(camera.position);
     // touch: aim the shot at the nearest zombie in front, without turning the camera
-    if (touchAutoAim()) {
+    if (!def.melee && touchAutoAim()) {
       // only snap to a zombie that is already almost under the crosshair and visible
       v.tmp.set(v.dir.x, 0, v.dir.z).normalize();
       let best: Zombie | null = null;
@@ -122,13 +123,15 @@ export function Player() {
     const sx = v.origin.x + hx * startS;
     const sz = v.origin.z + hz * startS;
     // normal shots stop at walls, closed gates and solid objects
-    let maxS = startS + (def.rare ? 70 : rayBlockDistance(sx, sz, hx, hz, 70, v.origin.y + slope * startS, slope));
+    const reach = def.range ?? 70;
+    let maxS = startS + (def.rare ? reach : rayBlockDistance(sx, sz, hx, hz, reach, v.origin.y + slope * startS, slope));
     // the shot also ends where it hits the ground
     if (slope < -1e-4) maxS = Math.min(maxS, (v.origin.y - world.playerPos.y) / -slope);
 
     const hits: { t: number; z: Zombie; head: boolean }[] = [];
     for (const z of world.zombies) {
       if (!z.active || z.dying > 0 || (z.pos.y < -3) !== (world.playerPos.y < -3)) continue;
+      if (def.melee && z.pos.distanceTo(world.playerPos) > reach) continue;
       const t = (z.pos.x - v.origin.x) * hx + (z.pos.z - v.origin.z) * hz;
       if (t < startS - 0.6 || t > maxS) continue;
       const lateral = Math.hypot(z.pos.x - (v.origin.x + hx * t), z.pos.z - (v.origin.z + hz * t));
@@ -141,11 +144,11 @@ export function Player() {
       else if (lateral < bodyR && rayY > z.pos.y && rayY < bodyTop) hits.push({ t, z, head: false });
     }
     hits.sort((a, b) => a.t - b.t);
-    const targets = def.pierce ? hits : hits.slice(0, 1);
+    const targets = def.pierce && !def.melee ? hits : hits.slice(0, 1);
 
     const tracer = world.tracers.find((tr) => tr.life <= 0);
     const endT = def.pierce ? maxS : hits[0] ? hits[0].t : maxS;
-    if (tracer) {
+    if (tracer && !def.melee) {
       tracer.life = 0.09;
       tracer.power = def.power;
       tracer.from.set(world.playerPos.x + hx * 0.8, world.playerPos.y + 1.35, world.playerPos.z + hz * 0.8);
@@ -156,7 +159,7 @@ export function Player() {
       const z = h.z;
       let dmg = def.damage * (h.head ? (g.perks.includes("deadshot") ? 5 : 2.5) : 1) * (g.perks.includes("pop") ? 1.25 : 1);
       if (world.boost.instakill > 0) dmg = z.boss ? z.maxHp * 0.08 : 999;
-      if (isGuest()) { queueCommand({ kind: 'hit', index: world.zombies.indexOf(z), damage: dmg, head: h.head, weapon: g.weapon, upgraded: g.upgraded }); continue; }
+      if (isGuest()) { queueCommand({ kind: 'hit', index: world.zombies.indexOf(z), damage: dmg, head: h.head, weapon: def.melee ? SHOVEL_ID : g.weapon, upgraded: !def.melee && g.upgraded }); continue; }
       const powerHits = planPowerHits(def.power, z, world.zombies, dmg);
       for (const hit of powerHits) {
       const victim = hit.zombie;
@@ -207,7 +210,7 @@ export function Player() {
     const g = useGame.getState();
     const def = g.weaponDef();
     if (g.reloading) return;
-    if (g.ammo <= 0) {
+    if (!def.melee && g.ammo <= 0) {
       if (g.reserve > 0) {
         g.setReloading(true);
         world.reloadTimer = def.reload;
@@ -216,7 +219,7 @@ export function Player() {
     }
     g.spendAmmo();
     world.fireCd = def.fireRate;
-    world.muzzle = 1;
+    world.muzzle = def.melee ? 0 : 1;
     anim.current.recoil = 1;
     world.shake = Math.min(1, world.shake + (def.pellets ? 0.45 : 0.25));
     for (let i = 0; i < (def.pellets ?? 1); i++) fireRay(g, def);
@@ -271,7 +274,7 @@ export function Player() {
       if (world.reloadTimer > 0) {
         world.reloadTimer -= delta;
         if (world.reloadTimer <= 0) g.finishReload();
-      } else if (g.ammo <= 0 && g.reserve > 0 && !g.reloading) {
+      } else if (!g.weaponDef().melee && g.ammo <= 0 && g.reserve > 0 && !g.reloading) {
         g.setReloading(true);
         world.reloadTimer = g.weaponDef().reload;
       }
@@ -390,7 +393,7 @@ export function Player() {
     const k = 1 - Math.exp(-10 * delta);
     a.moveBlend = lerp(a.moveBlend, moveLen, k);
     a.lean = lerp(a.lean, strafe * 0.12, k);
-    a.recoil = Math.max(0, a.recoil - delta * 9);
+    a.recoil = Math.max(0, a.recoil - delta * (g.weaponDef().melee ? 3.5 : 9));
     const reloading = g.reloading;
     a.reloadT = lerp(a.reloadT, reloading ? 1 : 0, 1 - Math.exp(-8 * delta));
     const hurt = world.hurt;
@@ -427,7 +430,7 @@ export function Player() {
       const rec = a.recoil * a.recoil;
       const rl = a.reloadT;
       if (gun.current) {
-        gun.current.rotation.x = -0.05 - rec * 0.28 + rl * 0.55;
+        gun.current.rotation.x = g.weaponDef().melee ? -0.25 - Math.sin(a.recoil * Math.PI * 2) * 0.9 : -0.05 - rec * 0.28 + rl * 0.55;
         gun.current.rotation.z = rl * -0.35;
         gun.current.position.z = -0.1 + rec * 0.08 + rl * 0.1;
         gun.current.position.y = (perspective === "first" ? 1.05 : 1.3) - rl * 0.15;
@@ -598,6 +601,20 @@ export function Player() {
 
       {/* weapon (held in front at chest height) */}
       <group ref={gun} position={[0.2, 1.3, -0.1]}>
+        {shovelSelected ? <group>
+          <mesh position={[0, 0, -0.5]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.035, 0.045, 0.95, 12]} />
+            <meshStandardMaterial color="#735339" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0, -1.08]} castShadow>
+            <OrganicGeometry args={[0.32, 0.065, 0.4]} />
+            <meshStandardMaterial color="#899397" metalness={0.8} roughness={0.45} />
+          </mesh>
+          <mesh position={[0, 0, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.1, 0.025, 8, 16]} />
+            <meshStandardMaterial color={METAL} metalness={0.5} roughness={0.6} />
+          </mesh>
+        </group> : <group>
         <mesh position={[0, 0, -0.55]} castShadow>
           <RoundedGeometry args={[0.09, 0.14, 0.8]} />
           <meshStandardMaterial color={METAL} roughness={0.4} metalness={0.8} />
@@ -622,6 +639,7 @@ export function Player() {
           <RoundedGeometry args={[0.03, 0.05, 0.08]} />
           <meshStandardMaterial color={METAL} roughness={0.4} metalness={0.8} />
         </mesh>
+        </group>}
         <pointLight ref={flash} position={[0, 0, -1.3]} color="#ffd28a" distance={12} decay={2} intensity={0} />
       </group>
 
