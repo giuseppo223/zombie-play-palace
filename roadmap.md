@@ -6,6 +6,8 @@
 
 ## Fatto
 
+- [x] Personalizzazione separata dei tasti PC e controller nelle impostazioni, con salvataggio e ripristino; impostazioni, persistenza e sparo col tasto modificato verificati in partita. Controller fisico non verificato.
+
 - [x] Ingressi piccoli e tunnel di terra stretti e bassi, con sei stanze per ingresso; passaggi, collisioni e colpi verificati con test, ingresso e stanza sotterranea controllati in partita. Fluidità su telefono fisico non verificata.
 
 - [x] Due tunnel a dieci metri sotto terra con rampe e sei stanze ciascuno; nove test su stanze, collisioni, discesa/risalita e colpi superati. Discesa in partita e sesta stanza orizzontale verificate; combattimento completo online e fluidità su telefono fisico non verificati.

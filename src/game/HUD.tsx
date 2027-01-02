@@ -1,3 +1,5 @@
+import { ControlSettings } from "./ControlSettings";
+import { bindings, parseBindings, keyLabel, PAD_BUTTONS } from "./controls";
 import { useEffect, useRef, useState } from "react";
 import { useGame, COST_AMMO, COST_HEAL, COST_BOX, WEAPONS, PERKS, PICKUP_LABEL } from "./store";
 import { useUi } from "./ui-store";
@@ -67,9 +69,12 @@ export function HUD() {
   const [controlMode, setControlMode] = useState<ControlMode>(controlPrefs.mode);
   const [perspective, setPerspective] = useState<Perspective>(viewPrefs.perspective);
   const [verticalLook, setVerticalLook] = useState(lookPrefs.vertical);
+  const [, refreshControls] = useState(0);
   const [sensitivity, setSensitivity] = useState(lookPrefs.sensitivity);
   useEffect(() => {
     try {
+      const savedControls = parseBindings(JSON.parse(localStorage.getItem("zombie-controls") ?? "null"));
+      Object.assign(bindings.pc, savedControls.pc); Object.assign(bindings.pad, savedControls.pad); refreshControls(n => n + 1);
       lookPrefs.vertical = localStorage.getItem("zombie-vertical-look") === "true";
       setVerticalLook(lookPrefs.vertical);
       const savedSensitivity = localStorage.getItem("zombie-look-sensitivity");
@@ -296,10 +301,10 @@ export function HUD() {
               <BuyRow
                 label="Munizioni"
                 cost={`${COST_AMMO}`}
-                hotkey="1"
+                hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.ammo] ?? "" : keyLabel(bindings.pc.ammo)}
                 onBuy={() => g.buyAmmo()}
               />
-              <BuyRow label="Cura" cost={`${COST_HEAL}`} hotkey="2" onBuy={() => g.buyHeal()} />
+              <BuyRow label="Cura" cost={`${COST_HEAL}`} hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.heal] ?? "" : keyLabel(bindings.pc.heal)} onBuy={() => g.buyHeal()} />
             </div>
           )}
 
@@ -312,7 +317,7 @@ export function HUD() {
               <BuyRow
                 label="Arma casuale"
                 cost={`${COST_BOX}`}
-                hotkey="1 / E"
+                hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.use] ?? "" : keyLabel(bindings.pc.use)}
                 onBuy={() => g.buyBox()}
               />
             </div>
@@ -356,7 +361,7 @@ export function HUD() {
                 <BuyRow
                   label="Potenzia arma"
                   cost={`${COST_PAP}`}
-                  hotkey="1 / E"
+                  hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.use] ?? "" : keyLabel(bindings.pc.use)}
                   onBuy={() => g.buyPap()}
                 />
               )}
@@ -375,7 +380,7 @@ export function HUD() {
                     cancello → {ZONE_NAMES[other]}
                   </div>
                   {gt.openable ? (
-                    <BuyRow label="Apri cancello" cost={`${gt.cost}`} hotkey="1 / E" onBuy={() => g.openGate(gt.id)} />
+                    <BuyRow label="Apri cancello" cost={`${gt.cost}`} hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.use] ?? "" : keyLabel(bindings.pc.use)} onBuy={() => g.openGate(gt.id)} />
                   ) : (
                     <div className="border border-destructive/50 bg-card/70 px-3 py-2 font-hud text-sm tracking-wide text-destructive">
                       Saldato — non si apre. Cerca un altro passaggio.
@@ -399,7 +404,7 @@ export function HUD() {
                   <BuyRow
                     label={owned ? `${p.name} ✓` : `${p.name} — ${p.desc}`}
                     cost={owned ? "attivo" : `${p.cost}`}
-                    hotkey="1"
+                    hotkey={controlMode === "pad" ? PAD_BUTTONS[bindings.pad.ammo] ?? "" : keyLabel(bindings.pc.ammo)}
                     onBuy={() => g.buyPerk(p.id)}
                   />
                 </div>
@@ -445,7 +450,7 @@ export function HUD() {
             <DialogTrigger asChild>
               <Button variant="outline" className="mt-4 font-hud"><Settings />Impostazioni</Button>
             </DialogTrigger>
-            <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
+            <DialogContent className="w-[calc(100%-2rem)] max-w-sm max-h-[85dvh] overflow-y-auto">
               <DialogTitle>Impostazioni</DialogTitle>
               <DialogDescription>Visuale</DialogDescription>
               <div className="flex items-center justify-between gap-4 py-3">
@@ -469,6 +474,7 @@ export function HUD() {
                   try { localStorage.setItem("zombie-look-sensitivity", String(lookPrefs.sensitivity)); } catch { /* Keep the session setting. */ }
                 }} />
               </div>
+              <ControlSettings onChange={() => refreshControls(n => n + 1)} />
             </DialogContent>
           </Dialog>
           {!multiplayerRoom && <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -496,8 +502,8 @@ export function HUD() {
             {padConnected ? "controller collegato" : "collega il controller e premi un tasto"}
           </div>
           <div className="mt-4 space-y-1 font-hud text-xs uppercase tracking-[0.2em] text-muted-foreground">
-            <div>Controller: L muovi · R mira · R2 spara · □ ricarica · ✕ usa/compra · △ cura</div>
-            <div>Tastiera: WASD muovi · mouse gira · click spara · R ricarica · E usa</div>
+            <div>Controller: L muovi · R mira · {PAD_BUTTONS[bindings.pad.fire]} spara · {PAD_BUTTONS[bindings.pad.reload]} ricarica · {PAD_BUTTONS[bindings.pad.use]} usa/compra · {PAD_BUTTONS[bindings.pad.heal]} cura</div>
+            <div>Tastiera: {keyLabel(bindings.pc.forward)}/{keyLabel(bindings.pc.left)}/{keyLabel(bindings.pc.back)}/{keyLabel(bindings.pc.right)} muovi · mouse gira · {keyLabel(bindings.pc.fire)} spara · {keyLabel(bindings.pc.reload)} ricarica · {keyLabel(bindings.pc.use)} usa</div>
           </div>
         </div>
       )}

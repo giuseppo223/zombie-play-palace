@@ -24,3 +24,4 @@
 - Keep seeded tunnel footprints, ramp height sampling and vertically bounded colliders in the browser-safe tunnel layout module; player, camera, zombie and network positions retain Y so underground rooms do not interfere with street traversal.
 - Dev-only `?tunnel=1|2&room=1..6` places the player at that entrance or room after a normal menu start; `data-player-height` reports actual ramp descent for graphical checks.
 - Derive tunnel rendering, street cutouts and ramp collision widths from shared layout dimensions; mismatched openings leave holes or block traversal.
+- Keep configurable PC and standard gamepad bindings in the browser-safe controls module and execute discrete actions through one shared dispatcher; remapping must never depend on synthetic keyboard events.

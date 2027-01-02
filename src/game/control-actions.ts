@@ -10,7 +10,7 @@ export function performAction(action: Action) {
   }
   const { zone, perk, gate } = useUi.getState();
   if (zone === 'station') {
-    if (action === 'ammo' || action === 'use') g.buyAmmo();
+    if (action === 'ammo') g.buyAmmo();
     if (action === 'heal') g.buyHeal();
   } else if (action === 'use' || action === 'ammo') {
     if (zone === 'box') g.buyBox();

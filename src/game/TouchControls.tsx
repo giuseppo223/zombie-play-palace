@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { input } from "./world";
+import { performAction } from "./control-actions";
 
 /** Brawl Stars-style touch controls: big move stick bottom-left,
  *  fire/reload/use cluster low on the right, and a drag area on the
@@ -13,8 +14,9 @@ export function TouchControls() {
   const lookLastY = useRef(0);
   const R = 64; // stick travel radius px
 
-  const key = (code: string, down: boolean) =>
-    window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
+  const key = (code: string, down: boolean) => {
+    if (down) performAction(code === "KeyR" ? "reload" : "use");
+  };
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.clientX < window.innerWidth / 2 && moveId.current < 0) {

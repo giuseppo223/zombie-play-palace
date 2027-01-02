@@ -1,3 +1,4 @@
+import { pcMovement } from "./controls";
 import { RoundedGeometry, OrganicGeometry } from "./ModelGeometry";
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -249,10 +250,8 @@ export function Player() {
       const k = input.keys;
       let mx = input.moveX;
       let my = input.moveY;
-      if (k.has("KeyD") || k.has("ArrowRight")) mx += 1;
-      if (k.has("KeyA") || k.has("ArrowLeft")) mx -= 1;
-      if (k.has("KeyW") || k.has("ArrowUp")) my += 1;
-      if (k.has("KeyS") || k.has("ArrowDown")) my -= 1;
+      const keyboard = pcMovement(k);
+      if (controlPrefs.mode === "pc") { mx += keyboard.x; my += keyboard.y; }
       const len = Math.hypot(mx, my);
       if (len > 1) {
         mx /= len;
@@ -260,7 +259,7 @@ export function Player() {
       }
       moveLen = Math.min(1, len);
       strafe = mx;
-      let sprint = k.has("ShiftLeft") || k.has("ShiftRight") ? 1.35 : 1;
+      let sprint = (controlPrefs.mode === "pc" ? keyboard.sprint : k.has("PadSprint")) ? 1.35 : 1;
       sprinting = sprint > 1 && moveLen > 0;
       if (g.perks.includes("stamin")) sprint *= 1.18;
       if (world.boost.speed > 0) sprint *= 1.3;

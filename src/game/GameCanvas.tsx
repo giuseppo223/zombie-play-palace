@@ -11,7 +11,8 @@ import { Atmosphere, Station, Tracers, Pickups, MysteryBox, PerkMachines } from 
 import { HUD } from "./HUD";
 import { controlPrefs, input, world } from "./world";
 import { useGame, PERKS } from "./store";
-import { useUi } from "./ui-store";
+import { ACTIONS, bindings } from "./controls";
+import { performAction } from "./control-actions";
 import { MultiplayerConnection, RemotePlayers } from "./Multiplayer";
 import { tunnels, tunnelPoint, TUNNEL_DEPTH, RAMP_START } from "./tunnels";
 
@@ -26,37 +27,17 @@ function SceneReady() {
 function useInputBindings() {
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
-      input.keys.add(e.code);
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
-        e.preventDefault();
-      }
       const g = useGame.getState();
-      if (g.phase !== "playing") return;
-      // ignore key auto-repeat for purchases so holding a key can't double-spend
-      if (e.repeat && (e.code === "Digit1" || e.code === "Digit2" || e.code === "KeyE" || e.code === "KeyF")) return;
-      if (e.code === "KeyR" && !g.reloading && g.ammo < g.weaponDef().mag && g.reserve > 0) {
-        g.setReloading(true);
-        world.reloadTimer = g.weaponDef().reload;
-      }
-      if (e.code === "Space") input.firing = true;
-      const { zone, perk: nearPerk, gate: nearGate } = useUi.getState();
-      const use = e.code === "Digit1" || e.code === "KeyE" || e.code === "KeyF";
-      if (zone === "station") {
-        if (e.code === "Digit1") g.buyAmmo();
-        if (e.code === "Digit2") g.buyHeal();
-      } else if (zone === "box") {
-        if (use) g.buyBox();
-      } else if (zone === "perks" && nearPerk) {
-        if (use) g.buyPerk(nearPerk);
-      } else if (zone === "gate" && nearGate >= 0) {
-        if (use) g.openGate(nearGate);
-      } else if (zone === "pap") {
-        if (use) g.buyPap();
-      }
+      if (g.phase !== "playing" || controlPrefs.mode !== "pc") return;
+      if (Object.values(bindings.pc).includes(e.code)) e.preventDefault();
+      input.keys.add(e.code);
+      if (e.code === bindings.pc.fire) input.firing = true;
+      if (e.repeat) return;
+      for (const action of ACTIONS) if (bindings.pc[action] === e.code) performAction(action);
     };
     const onUp = (e: KeyboardEvent) => {
       input.keys.delete(e.code);
-      if (e.code === "Space") input.firing = false;
+      if (e.code === bindings.pc.fire) input.firing = false;
     };
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
@@ -115,15 +96,20 @@ export function GameCanvas() {
               e.currentTarget.requestPointerLock?.();
               return;
             }
-            input.firing = true;
+            const code = `Mouse${e.button}`;
+            input.keys.add(code);
+            if (code === bindings.pc.fire) input.firing = true;
+            for (const action of ACTIONS) if (bindings.pc[action] === code) performAction(action);
             return;
           }
           if (controlPrefs.mode !== "touch") return;
           (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
         }}
-        onPointerUp={() => {
-          input.firing = false;
+        onPointerUp={(e) => {
+          input.keys.delete(`Mouse${e.button}`);
+          if (controlPrefs.mode === "touch" || `Mouse${e.button}` === bindings.pc.fire) input.firing = false;
         }}
+        onContextMenu={(e) => e.preventDefault()}
         onPointerMove={(e) => {
           if (useGame.getState().phase !== "playing") return;
           if (
